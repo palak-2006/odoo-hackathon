@@ -17,20 +17,21 @@ import { useTheme } from "../context/ThemeContext"
 const tabs = ["General", "User Management", "Roles & Permissions", "Notifications", "Appearance"]
 
 const roleColor = (role: string) => {
-  const map: Record<string, "success" | "info" | "warning" | "default"> = {
-    FLEET_MANAGER: "info", DISPATCHER: "warning", SAFETY_OFFICER: "success", FINANCIAL_ANALYST: "default",
+  const map: Record<string, "success" | "info" | "warning" | "default" | "destructive"> = {
+    FLEET_MANAGER: "info", DISPATCHER: "warning", SAFETY_OFFICER: "success", FINANCIAL_ANALYST: "default", ADMIN: "destructive",
   }
   return map[role] || "default"
 }
 
 const permMatrix: Record<string, string[]> = {
-  Dashboard: ["Full", "Full", "Full", "Full"],
-  Fleet: ["Full", "View", "No", "View"],
-  Drivers: ["Full", "No", "Full", "No"],
-  Trips: ["No", "Full", "View", "No"],
-  "Fuel & Expenses": ["No", "No", "No", "Full"],
-  Reports: ["View", "No", "No", "Full"],
-  Settings: ["No", "No", "No", "No"],
+  Dashboard: ["Full", "Full", "Full", "Full", "Full"],
+  Fleet: ["Full", "View", "View", "View", "Full"],
+  Drivers: ["View", "View", "Full", "No", "Full"],
+  Trips: ["View", "Full", "View", "No", "Full"],
+  Maintenance: ["Full", "View", "View", "View", "Full"],
+  "Fuel & Expenses": ["View", "View", "No", "Full", "Full"],
+  Reports: ["View", "View", "View", "Full", "Full"],
+  Settings: ["No", "No", "No", "No", "Full"],
 }
 
 const permVariant = (p: string) =>
@@ -123,6 +124,7 @@ export default function Settings() {
                   <TableHead>Dispatcher</TableHead>
                   <TableHead>Safety Officer</TableHead>
                   <TableHead>Finance</TableHead>
+                  <TableHead>Admin</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

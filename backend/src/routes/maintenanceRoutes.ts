@@ -4,8 +4,7 @@ import { authenticate, authorize } from "../middleware/auth";
 
 const router = Router();
 router.use(authenticate);
-// Maintenance is intentionally outside the supplied RBAC matrix.
-router.get("/", authorize("_DISABLED_"), getAll);
-router.post("/", authorize("_DISABLED_"), create);
-router.put("/:id/close", authorize("_DISABLED_"), closeMaintenance);
+router.get("/", authorize("FLEET_MANAGER", "DISPATCHER", "SAFETY_OFFICER", "FINANCIAL_ANALYST", "ADMIN"), getAll);
+router.post("/", authorize("FLEET_MANAGER", "ADMIN"), create);
+router.put("/:id/close", authorize("FLEET_MANAGER", "ADMIN"), closeMaintenance);
 export default router;

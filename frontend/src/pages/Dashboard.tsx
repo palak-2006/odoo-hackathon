@@ -60,7 +60,7 @@ export default function Dashboard() {
   })
 
   const { data: trips = [], isLoading: tripsLoading } = useQuery<Trip[]>({
-    queryKey: ["trips"], queryFn: () => api.get("/trips").then(r => r.data),
+    queryKey: ["dashboard-trips"], queryFn: () => api.get("/reports/dashboard-trips").then(r => r.data),
   })
 
   const totalPages = Math.ceil(trips.length / PAGE_SIZE)

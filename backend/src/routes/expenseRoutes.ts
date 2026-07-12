@@ -4,6 +4,6 @@ import { authenticate, authorize } from "../middleware/auth";
 
 const router = Router();
 router.use(authenticate);
-router.get("/", authorize("FINANCIAL_ANALYST"), getAll);
-router.post("/", authorize("FINANCIAL_ANALYST"), create);
+router.get("/", authorize("FLEET_MANAGER", "DISPATCHER", "FINANCIAL_ANALYST", "ADMIN"), getAll);
+router.post("/", authorize("FINANCIAL_ANALYST", "ADMIN"), create);
 export default router;
