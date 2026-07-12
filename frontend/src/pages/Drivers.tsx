@@ -13,7 +13,7 @@ import { Skeleton } from "../components/ui/skeleton"
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from "../components/ui/dialog"
-import { Plus, Search, Pencil, Trash2, Shield, Phone, Calendar } from "lucide-react"
+import { Plus, Search, Pencil, Trash2, Shield, Phone } from "lucide-react"
 import { useAuthStore } from "../store/authStore"
 import { usePermissions } from "../lib/permissions"
 import { DataView, DataViewToggle } from "../components/ui/data-view-toggle"
@@ -56,7 +56,15 @@ export default function Drivers() {
   }
 
   const safetyColor = (score: number | undefined) => (score ?? 0) >= 80 ? "text-emerald-600" : (score ?? 0) >= 60 ? "text-amber-600" : "text-red-600"
+  const safetyBg = (score: number | undefined) => (score ?? 0) >= 80 ? "bg-emerald-500" : (score ?? 0) >= 60 ? "bg-amber-500" : "bg-red-500"
   const completionColor = (rate: number | undefined) => (rate ?? 0) >= 80 ? "text-emerald-600" : (rate ?? 0) >= 60 ? "text-amber-600" : "text-red-600"
+
+  const expiryMeta = (expiry: string) => {
+    const days = Math.ceil((new Date(expiry).getTime() - Date.now()) / 86400000)
+    if (days < 0) return { label: "Expired", cls: "text-red-600 font-semibold", icon: "🔴" }
+    if (days <= 30) return { label: `${days}d left`, cls: "text-amber-600 font-semibold", icon: "⚠️" }
+    return { label: new Date(expiry).toLocaleDateString(), cls: "text-foreground", icon: null }
+  }
 
   return (
     <div className="space-y-6">
@@ -87,8 +95,17 @@ export default function Drivers() {
                 <TableCell className="font-medium">{d.name}</TableCell>
                 <TableCell className="font-mono text-xs">{d.licenseNumber}</TableCell>
                 <TableCell>{d.licenseCategory}</TableCell>
-                <TableCell className="flex items-center gap-1"><Calendar className="h-3 w-3 text-muted-foreground" />{new Date(d.licenseExpiry).toLocaleDateString()}</TableCell>
-                <TableCell><span className={`font-medium ${safetyColor(d.safetyScore)}`}>{d.safetyScore}</span></TableCell>
+                <TableCell>
+                  {(() => { const m = expiryMeta(d.licenseExpiry); return <span className={`flex items-center gap-1 ${m.cls}`}>{m.icon && <span>{m.icon}</span>}{m.label}</span> })()}
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-2 min-w-[80px]">
+                    <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
+                      <div className={`h-full rounded-full ${safetyBg(d.safetyScore)}`} style={{ width: `${d.safetyScore}%` }} />
+                    </div>
+                    <span className={`text-xs font-medium w-7 text-right ${safetyColor(d.safetyScore)}`}>{d.safetyScore}</span>
+                  </div>
+                </TableCell>
                 <TableCell><span className={`font-medium ${completionColor(d.tripCompletionRate)}`}>{d.tripCompletionRate}%</span></TableCell>
                 <TableCell className="flex items-center gap-1"><Phone className="h-3 w-3 text-muted-foreground" />{d.contactNumber}</TableCell>
                 <TableCell>{d.emergencyContact}</TableCell>

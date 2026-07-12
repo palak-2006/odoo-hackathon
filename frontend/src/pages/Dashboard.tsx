@@ -11,10 +11,10 @@ import {
 } from "../components/ui/select"
 import { Skeleton } from "../components/ui/skeleton"
 import {
-  Truck, CheckCircle2, Wrench, MapPin, Clock, Users, Gauge, ArrowUpRight, ChevronLeft, ChevronRight,
+  Truck, CheckCircle2, Wrench, MapPin, Clock, Users, Gauge, ArrowUpRight, ChevronLeft, ChevronRight, Leaf,
 } from "lucide-react"
 import { useState } from "react"
-import { DashboardKPI, Trip } from "../types"
+import { DashboardKPI, Trip, CarbonReport } from "../types"
 import { useNavigate } from "react-router-dom"
 import { useAuthStore } from "../store/authStore"
 import { usePermissions } from "../lib/permissions"
@@ -63,6 +63,10 @@ export default function Dashboard() {
     queryKey: ["dashboard-trips"], queryFn: () => api.get("/reports/dashboard-trips").then(r => r.data),
   })
 
+  const { data: carbon } = useQuery<CarbonReport>({
+    queryKey: ["carbon"], queryFn: () => api.get("/reports/carbon").then(r => r.data),
+  })
+
   const totalPages = Math.ceil(trips.length / PAGE_SIZE)
   const pagedTrips = trips.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
 
@@ -78,7 +82,7 @@ export default function Dashboard() {
           <p className="text-sm text-muted-foreground">Real-time fleet operations overview</p>
         </div>
         {perm.canCreate("trips") && (
-          <Button className="gap-2">
+          <Button className="gap-2" onClick={() => navigate("/trips")}>
             <MapPin className="h-4 w-4" /> New Trip
           </Button>
         )}
@@ -158,7 +162,7 @@ export default function Dashboard() {
         <Card className="lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between pb-3">
             <CardTitle className="text-base">Recent Trips</CardTitle>
-            <Button variant="ghost" size="sm" className="gap-1 text-xs">
+            <Button variant="ghost" size="sm" className="gap-1 text-xs" onClick={() => navigate("/trips")}>
               View All <ArrowUpRight className="h-3 w-3" />
             </Button>
           </CardHeader>
@@ -231,6 +235,18 @@ export default function Dashboard() {
             <StatusBar label="On Trip" count={kpi?.activeVehicles || 0} total={kpi?.totalVehicles || 1} color="bg-blue-500" bg="bg-blue-100 dark:bg-blue-950" />
             <StatusBar label="In Shop" count={kpi?.inShopVehicles || 0} total={kpi?.totalVehicles || 1} color="bg-amber-500" bg="bg-amber-100 dark:bg-amber-950" />
             <StatusBar label="Retired" count={Math.max(0, (kpi?.totalVehicles || 0) - (kpi?.availableVehicles || 0) - (kpi?.activeVehicles || 0) - (kpi?.inShopVehicles || 0))} total={kpi?.totalVehicles || 1} color="bg-gray-400" bg="bg-gray-100 dark:bg-gray-800" />
+            <div className="pt-2 border-t border-border">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <Leaf className="h-3.5 w-3.5 text-emerald-500" />
+                  <span>CO₂ Emissions</span>
+                </div>
+                <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                  {carbon ? `${carbon.totalCO2.toLocaleString()} kg` : "—"}
+                </span>
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-0.5">across {carbon?.totalTrips ?? 0} completed trips</p>
+            </div>
           </CardContent>
         </Card>
       </div>
