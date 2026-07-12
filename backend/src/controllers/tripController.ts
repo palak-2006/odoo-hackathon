@@ -46,7 +46,7 @@ export async function create(req: AuthRequest, res: Response) {
     await recordNotification({
       category: "TRIP_ASSIGNED",
       title: `Trip created for ${source} to ${destination}`,
-      message: `A new trip has been assigned to ${(created as any)?.driver?.name || "a driver"} using ${(created as any)?.vehicle?.name || "a vehicle"}.`,
+      message: `A new trip has been assigned to ${driver.name} using ${vehicle.name}.`,
       severity: "info",
       recipientRole: "ADMIN",
       metadata: { tripId: String(trip._id), vehicleId, driverId, source, destination },

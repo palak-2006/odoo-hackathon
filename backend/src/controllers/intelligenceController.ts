@@ -1,5 +1,6 @@
 import { Response } from "express";
 import { AuthRequest } from "../types";
+import Notification from "../models/Notification";
 import VehicleDocument from "../models/VehicleDocument";
 import Vehicle from "../models/Vehicle";
 import { calculateVehicleHealth, createEmergencyAlert, getEmergencyAlerts, getRecentNotifications, recommendBestMatch, recordNotification } from "../services/fleetIntelligence";
@@ -36,12 +37,8 @@ export async function getNotifications(req: AuthRequest, res: Response) {
 }
 
 export async function markNotificationRead(req: AuthRequest, res: Response) {
-  const notification = await recordNotification({
-    category: "SYSTEM",
-    title: "Notification acknowledged",
-    message: "This endpoint is reserved for future UI actions.",
-    severity: "info",
-  });
+  const notification = await Notification.findByIdAndUpdate(req.params.id, { readAt: new Date() }, { new: true });
+  if (!notification) return res.status(404).json({ error: "Notification not found" });
   res.json(presentNotification(notification));
 }
 

@@ -159,6 +159,7 @@ async function scoreVehicleCandidate(vehicle: AnyDoc, cargoWeight = 0, pickupLoc
   const health = (await calculateVehicleHealth(String(v._id))) || {
     healthScore: 70,
     components: { age: 70, maintenance: 70, fuelEfficiency: 70, driverBehavior: 70 },
+    signals: { lastMaintenanceAt: null, activeIssues: 0, averageEfficiency: 0 },
   };
   const capacityFit = cargoWeight > v.maxLoadCapacity ? 0 : clamp(100 - (cargoWeight / Math.max(v.maxLoadCapacity, 1)) * 35);
   const routeHint = (pickupLocation || "").toLowerCase();
@@ -364,4 +365,7 @@ export async function createEmergencyAlert(input: {
 export async function getEmergencyAlerts() {
   return EmergencyAlert.find().sort({ createdAt: -1 }).limit(20);
 }
+
+
+
 
