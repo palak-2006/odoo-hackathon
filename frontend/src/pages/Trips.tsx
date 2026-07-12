@@ -1,0 +1,142 @@
+import { useState } from "react"
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import api from "../lib/api"
+import { Trip, Vehicle, Driver } from "../types"
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
+import { Button } from "../components/ui/button"
+import { Input } from "../components/ui/input"
+import { Badge } from "../components/ui/badge"
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from "../components/ui/table"
+import { Skeleton } from "../components/ui/skeleton"
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+} from "../components/ui/dialog"
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "../components/ui/select"
+import { Plus, MapPin, Play, CheckCircle2, XCircle, ArrowRight } from "lucide-react"
+
+const statusVariant = (s: string) => {
+  const map: Record<string, "slate" | "info" | "success" | "destructive"> = {
+    DRAFT: "slate", DISPATCHED: "info", COMPLETED: "success", CANCELLED: "destructive",
+  }
+  return map[s] || "default"
+}
+
+export default function Trips() {
+  const [showCreate, setShowCreate] = useState(false)
+  const [showComplete, setShowComplete] = useState<Trip | null>(null)
+  const [form, setForm] = useState({ vehicleId: "", driverId: "", source: "", destination: "", cargoWeight: "", plannedDistance: "" })
+  const [completeForm, setCompleteForm] = useState({ actualDistance: "", fuelConsumed: "", odometerEnd: "" })
+  const qc = useQueryClient()
+
+  const { data: trips = [], isLoading } = useQuery<Trip[]>({ queryKey: ["trips"], queryFn: () => api.get("/trips").then(r => r.data) })
+  const { data: vehicles = [] } = useQuery<Vehicle[]>({ queryKey: ["vehicles"], queryFn: () => api.get("/vehicles").then(r => r.data) })
+  const { data: drivers = [] } = useQuery<Driver[]>({ queryKey: ["drivers"], queryFn: () => api.get("/drivers").then(r => r.data) })
+
+  const availVehicles = vehicles.filter(v => v.status === "AVAILABLE")
+  const availDrivers = drivers.filter(d => d.status === "AVAILABLE")
+
+  const createMutation = useMutation({
+    mutationFn: (d: any) => api.post("/trips", d),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["trips"] }); qc.invalidateQueries({ queryKey: ["vehicles"] }); qc.invalidateQueries({ queryKey: ["drivers"] }); setShowCreate(false); setForm({ vehicleId: "", driverId: "", source: "", destination: "", cargoWeight: "", plannedDistance: "" }) },
+  })
+  const dispatchMutation = useMutation({
+    mutationFn: (id: string) => api.put(`/trips/${id}/dispatch`),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["trips"] }); qc.invalidateQueries({ queryKey: ["vehicles"] }); qc.invalidateQueries({ queryKey: ["drivers"] }) },
+  })
+  const completeMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: any }) => api.put(`/trips/${id}/complete`, data),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["trips"] }); qc.invalidateQueries({ queryKey: ["vehicles"] }); qc.invalidateQueries({ queryKey: ["drivers"] }); setShowComplete(null) },
+  })
+  const cancelMutation = useMutation({
+    mutationFn: (id: string) => api.put(`/trips/${id}/cancel`),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["trips"] }); qc.invalidateQueries({ queryKey: ["vehicles"] }); qc.invalidateQueries({ queryKey: ["drivers"] }) },
+  })
+
+  const steps = ["Draft", "Dispatched", "Completed"]
+  const statusIndex = (s: string) => steps.indexOf(s.charAt(0).toUpperCase() + s.slice(1).toLowerCase())
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div><h1 className="text-2xl font-semibold tracking-tight">Trips</h1><p className="text-sm text-muted-foreground">Create, dispatch, and monitor transportation trips</p></div>
+        <Button onClick={() => setShowCreate(true)} className="gap-2"><Plus className="h-4 w-4" /> New Trip</Button>
+      </div>
+
+      <Card><CardContent className="p-0">
+        <Table>
+          <TableHeader>
+            <TableRow><TableHead>Trip ID</TableHead><TableHead>Route</TableHead><TableHead>Vehicle</TableHead><TableHead>Driver</TableHead><TableHead>Cargo</TableHead><TableHead>Distance</TableHead><TableHead>CO₂</TableHead><TableHead>Status</TableHead><TableHead className="w-32">Actions</TableHead></TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? Array.from({ length: 5 }).map((_, i) => (
+              <TableRow key={i}>{Array.from({ length: 9 }).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-16" /></TableCell>)}</TableRow>
+            )) : trips.length === 0 ? (
+              <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">No trips found.</TableCell></TableRow>
+            ) : trips.map(trip => (
+              <TableRow key={trip.id}>
+                <TableCell className="font-mono text-xs font-medium">#{String(trip.id).slice(-6)}</TableCell>
+                <TableCell className="max-w-[140px] truncate">{trip.source} <ArrowRight className="h-3 w-3 inline text-muted-foreground" /> {trip.destination}</TableCell>
+                <TableCell>{(trip.vehicle as any)?.name || "—"}</TableCell>
+                <TableCell>{(trip.driver as any)?.name || "—"}</TableCell>
+                <TableCell>{trip.cargoWeight} kg</TableCell>
+                <TableCell>{trip.plannedDistance} km</TableCell>
+                <TableCell>{trip.co2Emitted ? `${trip.co2Emitted} kg` : "—"}</TableCell>
+                <TableCell><Badge variant={statusVariant(trip.status)}>{trip.status.replace("_", " ")}</Badge></TableCell>
+                <TableCell>
+                  <div className="flex gap-1">
+                    {trip.status === "DRAFT" && <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={() => dispatchMutation.mutate(String(trip.id))}><Play className="h-3 w-3" /> Dispatch</Button>}
+                    {trip.status === "DISPATCHED" && <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={() => setShowComplete(trip)}><CheckCircle2 className="h-3 w-3" /> Complete</Button>}
+                    {(trip.status === "DRAFT" || trip.status === "DISPATCHED") && <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" onClick={() => cancelMutation.mutate(String(trip.id))}><XCircle className="h-3 w-3" /></Button>}
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent></Card>
+
+      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Create Trip</DialogTitle><DialogDescription>Select vehicle, driver, and route details.</DialogDescription></DialogHeader>
+          <form onSubmit={e => { e.preventDefault(); createMutation.mutate(form) }} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2"><label className="text-sm font-medium">Vehicle *</label>
+                <Select value={form.vehicleId} onValueChange={v => setForm({...form, vehicleId: v})}>
+                  <SelectTrigger><SelectValue placeholder="Select vehicle" /></SelectTrigger>
+                  <SelectContent>{availVehicles.map(v => <SelectItem key={v.id} value={String(v.id)}>{v.name} ({v.registrationNo})</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2"><label className="text-sm font-medium">Driver *</label>
+                <Select value={form.driverId} onValueChange={v => setForm({...form, driverId: v})}>
+                  <SelectTrigger><SelectValue placeholder="Select driver" /></SelectTrigger>
+                  <SelectContent>{availDrivers.map(d => <SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2"><label className="text-sm font-medium">Source *</label><Input value={form.source} onChange={e => setForm({...form, source: e.target.value})} required /></div>
+              <div className="space-y-2"><label className="text-sm font-medium">Destination *</label><Input value={form.destination} onChange={e => setForm({...form, destination: e.target.value})} required /></div>
+              <div className="space-y-2"><label className="text-sm font-medium">Cargo Weight (kg) *</label><Input type="number" value={form.cargoWeight} onChange={e => setForm({...form, cargoWeight: e.target.value})} required /></div>
+              <div className="space-y-2"><label className="text-sm font-medium">Distance (km) *</label><Input type="number" value={form.plannedDistance} onChange={e => setForm({...form, plannedDistance: e.target.value})} required /></div>
+            </div>
+            <DialogFooter><Button variant="outline" type="button" onClick={() => setShowCreate(false)}>Cancel</Button><Button type="submit">Create Draft</Button></DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!showComplete} onOpenChange={() => setShowComplete(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Complete Trip</DialogTitle><DialogDescription>Enter final odometer reading and fuel consumed.</DialogDescription></DialogHeader>
+          <form onSubmit={e => { e.preventDefault(); if (showComplete) completeMutation.mutate({ id: String(showComplete.id), data: completeForm }) }} className="space-y-4">
+            <div className="space-y-2"><label className="text-sm font-medium">Actual Distance (km) *</label><Input type="number" value={completeForm.actualDistance} onChange={e => setCompleteForm({...completeForm, actualDistance: e.target.value})} required /></div>
+            <div className="space-y-2"><label className="text-sm font-medium">Fuel Consumed (L) *</label><Input type="number" value={completeForm.fuelConsumed} onChange={e => setCompleteForm({...completeForm, fuelConsumed: e.target.value})} required /></div>
+            <div className="space-y-2"><label className="text-sm font-medium">Odometer End (km) *</label><Input type="number" value={completeForm.odometerEnd} onChange={e => setCompleteForm({...completeForm, odometerEnd: e.target.value})} required /></div>
+            <DialogFooter><Button variant="outline" type="button" onClick={() => setShowComplete(null)}>Cancel</Button><Button type="submit">Complete Trip</Button></DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}

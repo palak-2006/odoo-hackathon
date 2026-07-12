@@ -1,0 +1,113 @@
+import { useState } from "react"
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import api from "../lib/api"
+import { Driver } from "../types"
+import { Card, CardContent } from "../components/ui/card"
+import { Button } from "../components/ui/button"
+import { Input } from "../components/ui/input"
+import { Badge } from "../components/ui/badge"
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from "../components/ui/table"
+import { Skeleton } from "../components/ui/skeleton"
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+} from "../components/ui/dialog"
+import { Plus, Search, Pencil, Trash2, Shield, Phone, Calendar } from "lucide-react"
+
+const statusVariant = (s: string) => ({
+  AVAILABLE: "success" as const, ON_TRIP: "info" as const, OFF_DUTY: "slate" as const, SUSPENDED: "destructive" as const,
+})[s] || "default"
+
+export default function Drivers() {
+  const [search, setSearch] = useState("")
+  const [showModal, setShowModal] = useState(false)
+  const [edit, setEdit] = useState<Driver | null>(null)
+  const [form, setForm] = useState({ name: "", licenseNumber: "", licenseCategory: "", licenseExpiry: "", contactNumber: "", safetyScore: "100" })
+  const qc = useQueryClient()
+
+  const { data: drivers = [], isLoading } = useQuery<Driver[]>({ queryKey: ["drivers"], queryFn: () => api.get("/drivers").then(r => r.data) })
+
+  const createMutation = useMutation({
+    mutationFn: (d: any) => api.post("/drivers", d),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["drivers"] }); setShowModal(false); resetForm() },
+  })
+  const updateMutation = useMutation({
+    mutationFn: (d: any) => api.put(`/drivers/${d.id}`, d),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["drivers"] }); setShowModal(false); setEdit(null); resetForm() },
+  })
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api.delete(`/drivers/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["drivers"] }),
+  })
+
+  const resetForm = () => setForm({ name: "", licenseNumber: "", licenseCategory: "", licenseExpiry: "", contactNumber: "", safetyScore: "100" })
+
+  const filtered = drivers.filter(d => !search || d.name.toLowerCase().includes(search.toLowerCase()) || d.licenseNumber.toLowerCase().includes(search.toLowerCase()))
+
+  const openEdit = (d: Driver) => {
+    setEdit(d); setForm({ name: d.name, licenseNumber: d.licenseNumber, licenseCategory: d.licenseCategory, licenseExpiry: d.licenseExpiry.split("T")[0], contactNumber: d.contactNumber, safetyScore: String(d.safetyScore) }); setShowModal(true)
+  }
+
+  const safetyColor = (score: number) => score >= 80 ? "text-emerald-600" : score >= 60 ? "text-amber-600" : "text-red-600"
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div><h1 className="text-2xl font-semibold tracking-tight">Drivers</h1><p className="text-sm text-muted-foreground">Driver profiles, licenses, and safety compliance</p></div>
+        <Button onClick={() => { setEdit(null); resetForm(); setShowModal(true) }} className="gap-2"><Plus className="h-4 w-4" /> Add Driver</Button>
+      </div>
+
+      <Card className="p-4">
+        <div className="relative max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input placeholder="Search by name or license..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+        </div>
+      </Card>
+
+      <Card><CardContent className="p-0">
+        <Table>
+          <TableHeader>
+            <TableRow><TableHead>Name</TableHead><TableHead>License No</TableHead><TableHead>Category</TableHead><TableHead>Expiry</TableHead><TableHead>Safety</TableHead><TableHead>Contact</TableHead><TableHead>Status</TableHead><TableHead className="w-20">Actions</TableHead></TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? Array.from({ length: 5 }).map((_, i) => (<TableRow key={i}>{Array.from({ length: 8 }).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-16" /></TableCell>)}</TableRow>)) :
+             filtered.length === 0 ? <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">No drivers found.</TableCell></TableRow> :
+             filtered.map(d => (
+              <TableRow key={d.id} className="cursor-pointer hover:bg-muted/50" onClick={() => openEdit(d)}>
+                <TableCell className="font-medium">{d.name}</TableCell>
+                <TableCell className="font-mono text-xs">{d.licenseNumber}</TableCell>
+                <TableCell>{d.licenseCategory}</TableCell>
+                <TableCell className="flex items-center gap-1"><Calendar className="h-3 w-3 text-muted-foreground" />{new Date(d.licenseExpiry).toLocaleDateString()}</TableCell>
+                <TableCell><span className={`font-medium ${safetyColor(d.safetyScore)}`}>{d.safetyScore}</span></TableCell>
+                <TableCell className="flex items-center gap-1"><Phone className="h-3 w-3 text-muted-foreground" />{d.contactNumber}</TableCell>
+                <TableCell><Badge variant={statusVariant(d.status)}>{d.status.replace("_", " ")}</Badge></TableCell>
+                <TableCell><div className="flex gap-1" onClick={e => e.stopPropagation()}>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(d)}><Pencil className="h-3.5 w-3.5" /></Button>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => deleteMutation.mutate(String(d.id))}><Trash2 className="h-3.5 w-3.5" /></Button>
+                </div></TableCell>
+              </TableRow>
+             ))}
+          </TableBody>
+        </Table>
+      </CardContent></Card>
+
+      <Dialog open={showModal} onOpenChange={setShowModal}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{edit ? "Edit Driver" : "Add Driver"}</DialogTitle><DialogDescription>Enter driver details and license information.</DialogDescription></DialogHeader>
+          <form onSubmit={e => { e.preventDefault(); edit ? updateMutation.mutate({ id: edit.id, ...form }) : createMutation.mutate(form) }} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2"><label className="text-sm font-medium">Full Name *</label><Input value={form.name} onChange={e => setForm({...form, name: e.target.value})} required /></div>
+              <div className="space-y-2"><label className="text-sm font-medium">License No *</label><Input value={form.licenseNumber} onChange={e => setForm({...form, licenseNumber: e.target.value})} required /></div>
+              <div className="space-y-2"><label className="text-sm font-medium">License Category *</label><Input placeholder="A, B, C..." value={form.licenseCategory} onChange={e => setForm({...form, licenseCategory: e.target.value})} required /></div>
+              <div className="space-y-2"><label className="text-sm font-medium">Expiry Date *</label><Input type="date" value={form.licenseExpiry} onChange={e => setForm({...form, licenseExpiry: e.target.value})} required /></div>
+              <div className="space-y-2"><label className="text-sm font-medium">Contact No *</label><Input value={form.contactNumber} onChange={e => setForm({...form, contactNumber: e.target.value})} required /></div>
+              <div className="space-y-2"><label className="text-sm font-medium">Safety Score</label><Input type="number" min="0" max="100" value={form.safetyScore} onChange={e => setForm({...form, safetyScore: e.target.value})} /></div>
+            </div>
+            <DialogFooter><Button variant="outline" type="button" onClick={() => setShowModal(false)}>Cancel</Button><Button type="submit">{edit ? "Update" : "Add Driver"}</Button></DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
