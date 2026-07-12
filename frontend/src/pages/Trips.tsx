@@ -16,7 +16,10 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "../components/ui/select"
-import { Plus, MapPin, Play, CheckCircle2, XCircle, ArrowRight } from "lucide-react"
+import { Plus, MapPin, Play, CheckCircle2, XCircle, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Map as MapIcon } from "lucide-react"
+import TripMap from "../components/ui/trip-map"
+import { useAuthStore } from "../store/authStore"
+import { usePermissions } from "../lib/permissions"
 
 const statusVariant = (s: string) => {
   const map: Record<string, "slate" | "info" | "success" | "destructive"> = {
@@ -25,11 +28,36 @@ const statusVariant = (s: string) => {
   return map[s] || "default"
 }
 
+const steps = ["Draft", "Dispatched", "Completed"]
+
+const StepIndicator = ({ current }: { current: string }) => {
+  const idx = steps.indexOf(current.charAt(0).toUpperCase() + current.slice(1).toLowerCase())
+  return (
+    <div className="flex items-center gap-1 mb-4">
+      {steps.map((step, i) => (
+        <div key={step} className="flex items-center">
+          <div className={`flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium ${i <= idx ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+            <div className={`w-1.5 h-1.5 rounded-full ${i <= idx ? "bg-white" : "bg-muted-foreground"}`} />
+            {step}
+          </div>
+          {i < steps.length - 1 && <div className={`w-6 h-0.5 ${i < idx ? "bg-primary" : "bg-muted"}`} />}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export default function Trips() {
+  const user = useAuthStore(s => s.user)
+  const perm = usePermissions(user?.role)
   const [showCreate, setShowCreate] = useState(false)
   const [showComplete, setShowComplete] = useState<Trip | null>(null)
+  const [showMap, setShowMap] = useState<Trip | null>(null)
   const [form, setForm] = useState({ vehicleId: "", driverId: "", source: "", destination: "", cargoWeight: "", plannedDistance: "" })
   const [completeForm, setCompleteForm] = useState({ actualDistance: "", fuelConsumed: "", odometerEnd: "" })
+  const [createError, setCreateError] = useState("")
+  const [page, setPage] = useState(0)
+  const perPage = 10
   const qc = useQueryClient()
 
   const { data: trips = [], isLoading } = useQuery<Trip[]>({ queryKey: ["trips"], queryFn: () => api.get("/trips").then(r => r.data) })
@@ -41,7 +69,8 @@ export default function Trips() {
 
   const createMutation = useMutation({
     mutationFn: (d: any) => api.post("/trips", d),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["trips"] }); qc.invalidateQueries({ queryKey: ["vehicles"] }); qc.invalidateQueries({ queryKey: ["drivers"] }); setShowCreate(false); setForm({ vehicleId: "", driverId: "", source: "", destination: "", cargoWeight: "", plannedDistance: "" }) },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["trips"] }); qc.invalidateQueries({ queryKey: ["vehicles"] }); qc.invalidateQueries({ queryKey: ["drivers"] }); setShowCreate(false); setForm({ vehicleId: "", driverId: "", source: "", destination: "", cargoWeight: "", plannedDistance: "" }); setCreateError("") },
+    onError: (err: any) => setCreateError(err.response?.data?.error || "Failed to create trip"),
   })
   const dispatchMutation = useMutation({
     mutationFn: (id: string) => api.put(`/trips/${id}/dispatch`),
@@ -56,15 +85,19 @@ export default function Trips() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["trips"] }); qc.invalidateQueries({ queryKey: ["vehicles"] }); qc.invalidateQueries({ queryKey: ["drivers"] }) },
   })
 
-  const steps = ["Draft", "Dispatched", "Completed"]
-  const statusIndex = (s: string) => steps.indexOf(s.charAt(0).toUpperCase() + s.slice(1).toLowerCase())
+  const paginated = trips.slice(page * perPage, (page + 1) * perPage)
+  const totalPages = Math.ceil(trips.length / perPage)
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div><h1 className="text-2xl font-semibold tracking-tight">Trips</h1><p className="text-sm text-muted-foreground">Create, dispatch, and monitor transportation trips</p></div>
-        <Button onClick={() => setShowCreate(true)} className="gap-2"><Plus className="h-4 w-4" /> New Trip</Button>
+        {perm.canCreate("trips") && (
+          <Button onClick={() => { setCreateError(""); setShowCreate(true) }} className="gap-2"><Plus className="h-4 w-4" /> New Trip</Button>
+        )}
       </div>
+
+      <StepIndicator current={trips.length > 0 ? trips[0].status : "Draft"} />
 
       <Card><CardContent className="p-0">
         <Table>
@@ -74,10 +107,10 @@ export default function Trips() {
           <TableBody>
             {isLoading ? Array.from({ length: 5 }).map((_, i) => (
               <TableRow key={i}>{Array.from({ length: 9 }).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-16" /></TableCell>)}</TableRow>
-            )) : trips.length === 0 ? (
+            )) : paginated.length === 0 ? (
               <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">No trips found.</TableCell></TableRow>
-            ) : trips.map(trip => (
-              <TableRow key={trip.id}>
+            ) : paginated.map(trip => (
+              <TableRow key={trip.id} className="cursor-pointer hover:bg-muted/50" onClick={() => setShowMap(trip)}>
                 <TableCell className="font-mono text-xs font-medium">#{String(trip.id).slice(-6)}</TableCell>
                 <TableCell className="max-w-[140px] truncate">{trip.source} <ArrowRight className="h-3 w-3 inline text-muted-foreground" /> {trip.destination}</TableCell>
                 <TableCell>{(trip.vehicle as any)?.name || "—"}</TableCell>
@@ -88,9 +121,9 @@ export default function Trips() {
                 <TableCell><Badge variant={statusVariant(trip.status)}>{trip.status.replace("_", " ")}</Badge></TableCell>
                 <TableCell>
                   <div className="flex gap-1">
-                    {trip.status === "DRAFT" && <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={() => dispatchMutation.mutate(String(trip.id))}><Play className="h-3 w-3" /> Dispatch</Button>}
-                    {trip.status === "DISPATCHED" && <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={() => setShowComplete(trip)}><CheckCircle2 className="h-3 w-3" /> Complete</Button>}
-                    {(trip.status === "DRAFT" || trip.status === "DISPATCHED") && <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" onClick={() => cancelMutation.mutate(String(trip.id))}><XCircle className="h-3 w-3" /></Button>}
+                    {trip.status === "DRAFT" && perm.canEdit("trips") && <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={() => dispatchMutation.mutate(String(trip.id))}><Play className="h-3 w-3" /> Dispatch</Button>}
+                    {trip.status === "DISPATCHED" && perm.canEdit("trips") && <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={() => setShowComplete(trip)}><CheckCircle2 className="h-3 w-3" /> Complete</Button>}
+                    {(trip.status === "DRAFT" || trip.status === "DISPATCHED") && perm.canEdit("trips") && <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" onClick={() => cancelMutation.mutate(String(trip.id))}><XCircle className="h-3 w-3" /></Button>}
                   </div>
                 </TableCell>
               </TableRow>
@@ -99,10 +132,23 @@ export default function Trips() {
         </Table>
       </CardContent></Card>
 
-      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-2">
+          <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(p => p - 1)} className="gap-1"><ChevronLeft className="h-4 w-4" /> Prev</Button>
+          <span className="text-sm text-muted-foreground">{page + 1} / {totalPages}</span>
+          <Button variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage(p => p + 1)} className="gap-1">Next <ChevronRight className="h-4 w-4" /></Button>
+        </div>
+      )}
+
+      <Dialog open={showCreate} onOpenChange={v => { setShowCreate(v); if (!v) setCreateError("") }}>
         <DialogContent>
           <DialogHeader><DialogTitle>Create Trip</DialogTitle><DialogDescription>Select vehicle, driver, and route details.</DialogDescription></DialogHeader>
           <form onSubmit={e => { e.preventDefault(); createMutation.mutate(form) }} className="space-y-4">
+            {createError && (
+              <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3 text-sm text-destructive">
+                {createError}
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2"><label className="text-sm font-medium">Vehicle *</label>
                 <Select value={form.vehicleId} onValueChange={v => setForm({...form, vehicleId: v})}>
@@ -135,6 +181,16 @@ export default function Trips() {
             <div className="space-y-2"><label className="text-sm font-medium">Odometer End (km) *</label><Input type="number" value={completeForm.odometerEnd} onChange={e => setCompleteForm({...completeForm, odometerEnd: e.target.value})} required /></div>
             <DialogFooter><Button variant="outline" type="button" onClick={() => setShowComplete(null)}>Cancel</Button><Button type="submit">Complete Trip</Button></DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!showMap} onOpenChange={() => setShowMap(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><MapIcon className="h-4 w-4" /> Trip Route</DialogTitle>
+            <DialogDescription>{showMap?.source} → {showMap?.destination}</DialogDescription>
+          </DialogHeader>
+          {showMap && <TripMap source={showMap.source} destination={showMap.destination} />}
         </DialogContent>
       </Dialog>
     </div>

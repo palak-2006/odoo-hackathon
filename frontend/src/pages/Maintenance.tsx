@@ -17,8 +17,12 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "../components/ui/select"
 import { Plus, Wrench } from "lucide-react"
+import { useAuthStore } from "../store/authStore"
+import { usePermissions } from "../lib/permissions"
 
 export default function Maintenance() {
+  const user = useAuthStore(s => s.user)
+  const perm = usePermissions(user?.role)
   const [showModal, setShowModal] = useState(false)
   const [form, setForm] = useState({ vehicleId: "", description: "", cost: "" })
   const qc = useQueryClient()
@@ -35,11 +39,25 @@ export default function Maintenance() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["maintenance"] }); qc.invalidateQueries({ queryKey: ["vehicles"] }) },
   })
 
+  const badgeVariant = (status: string) => {
+    if (status === "ACTIVE") return "warning"
+    if (status === "SCHEDULED") return "info"
+    return "success"
+  }
+
+  const badgeLabel = (status: string) => {
+    if (status === "ACTIVE") return "In Shop"
+    if (status === "SCHEDULED") return "Scheduled"
+    return "Resolved"
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div><h1 className="text-2xl font-semibold tracking-tight">Maintenance</h1><p className="text-sm text-muted-foreground">Track repairs, servicing, and vehicle downtime</p></div>
-        <Button onClick={() => setShowModal(true)} className="gap-2"><Plus className="h-4 w-4" /> New Record</Button>
+        {perm.canCreate("maintenance") && (
+          <Button onClick={() => setShowModal(true)} className="gap-2"><Plus className="h-4 w-4" /> New Record</Button>
+        )}
       </div>
 
       <Card><CardContent className="p-0">
@@ -58,8 +76,8 @@ export default function Maintenance() {
                 <TableCell>{log.description}</TableCell>
                 <TableCell>${log.cost}</TableCell>
                 <TableCell>{new Date(log.date).toLocaleDateString()}</TableCell>
-                <TableCell><Badge variant={log.status === "ACTIVE" ? "warning" : "success"}>{log.status === "ACTIVE" ? "In Shop" : "Resolved"}</Badge></TableCell>
-                <TableCell>{log.status === "ACTIVE" && <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => closeMutation.mutate(String(log.id))}>Close</Button>}</TableCell>
+                <TableCell><Badge variant={badgeVariant(log.status)}>{badgeLabel(log.status)}</Badge></TableCell>
+                <TableCell>{log.status === "ACTIVE" && perm.canEdit("maintenance") && <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => closeMutation.mutate(String(log.id))}>Close</Button>}</TableCell>
               </TableRow>
             ))}
           </TableBody>

@@ -11,10 +11,13 @@ import {
 } from "../components/ui/select"
 import { Skeleton } from "../components/ui/skeleton"
 import {
-  Truck, CheckCircle2, Wrench, MapPin, Clock, Users, Gauge, ArrowUpRight,
+  Truck, CheckCircle2, Wrench, MapPin, Clock, Users, Gauge, ArrowUpRight, ChevronLeft, ChevronRight,
 } from "lucide-react"
 import { useState } from "react"
 import { DashboardKPI, Trip } from "../types"
+import { useNavigate } from "react-router-dom"
+import { useAuthStore } from "../store/authStore"
+import { usePermissions } from "../lib/permissions"
 
 const statusVariant = (status: string) => {
   const map: Record<string, "success" | "info" | "warning" | "default" | "secondary" | "destructive" | "slate"> = {
@@ -42,9 +45,15 @@ const kpiConfig = [
 ]
 
 export default function Dashboard() {
+  const navigate = useNavigate()
+  const user = useAuthStore(s => s.user)
+  const perm = usePermissions(user?.role)
+
   const [typeFilter, setTypeFilter] = useState("all")
   const [statusFilter, setStatusFilter] = useState("all")
   const [regionFilter, setRegionFilter] = useState("all")
+  const [page, setPage] = useState(0)
+  const PAGE_SIZE = 5
 
   const { data: kpi, isLoading: kpiLoading } = useQuery<DashboardKPI>({
     queryKey: ["kpi"], queryFn: () => api.get("/reports/kpi").then(r => r.data),
@@ -54,6 +63,13 @@ export default function Dashboard() {
     queryKey: ["trips"], queryFn: () => api.get("/trips").then(r => r.data),
   })
 
+  const totalPages = Math.ceil(trips.length / PAGE_SIZE)
+  const pagedTrips = trips.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
+
+  const handleTypeChange = (value: string) => { setTypeFilter(value); setPage(0) }
+  const handleStatusChange = (value: string) => { setStatusFilter(value); setPage(0) }
+  const handleRegionChange = (value: string) => { setRegionFilter(value); setPage(0) }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -61,9 +77,11 @@ export default function Dashboard() {
           <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
           <p className="text-sm text-muted-foreground">Real-time fleet operations overview</p>
         </div>
-        <Button className="gap-2">
-          <MapPin className="h-4 w-4" /> New Trip
-        </Button>
+        {perm.canCreate("trips") && (
+          <Button className="gap-2">
+            <MapPin className="h-4 w-4" /> New Trip
+          </Button>
+        )}
       </div>
 
       {/* Filters */}
@@ -71,7 +89,7 @@ export default function Dashboard() {
         <div className="flex flex-wrap gap-4">
           <div className="flex items-center gap-2">
             <Truck className="h-4 w-4 text-muted-foreground" />
-            <Select value={typeFilter} onValueChange={setTypeFilter}>
+            <Select value={typeFilter} onValueChange={handleTypeChange}>
               <SelectTrigger className="w-[140px]"><SelectValue placeholder="Vehicle Type" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Types</SelectItem>
@@ -81,22 +99,24 @@ export default function Dashboard() {
               </SelectContent>
             </Select>
           </div>
-          <div className="flex items-center gap-2">
-            <Wrench className="h-4 w-4 text-muted-foreground" />
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-[140px]"><SelectValue placeholder="Status" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="AVAILABLE">Available</SelectItem>
-                <SelectItem value="ON_TRIP">On Trip</SelectItem>
-                <SelectItem value="IN_SHOP">Maintenance</SelectItem>
-                <SelectItem value="RETIRED">Retired</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          {perm.canView("fleet") && (
+            <div className="flex items-center gap-2">
+              <Wrench className="h-4 w-4 text-muted-foreground" />
+              <Select value={statusFilter} onValueChange={handleStatusChange}>
+                <SelectTrigger className="w-[140px]"><SelectValue placeholder="Status" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="AVAILABLE">Available</SelectItem>
+                  <SelectItem value="ON_TRIP">On Trip</SelectItem>
+                  <SelectItem value="IN_SHOP">Maintenance</SelectItem>
+                  <SelectItem value="RETIRED">Retired</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="flex items-center gap-2">
             <MapPin className="h-4 w-4 text-muted-foreground" />
-            <Select value={regionFilter} onValueChange={setRegionFilter}>
+            <Select value={regionFilter} onValueChange={handleRegionChange}>
               <SelectTrigger className="w-[140px]"><SelectValue placeholder="Region" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Regions</SelectItem>
@@ -169,8 +189,8 @@ export default function Dashboard() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  trips.slice(0, 6).map((trip) => (
-                    <TableRow key={trip.id} className="cursor-pointer hover:bg-muted/50">
+                  pagedTrips.map((trip) => (
+                    <TableRow key={trip.id} onClick={() => navigate("/trips")} className="cursor-pointer hover:bg-muted/50">
                       <TableCell className="font-mono text-xs font-medium">#{String(trip.id).slice(-6)}</TableCell>
                       <TableCell>{(trip.vehicle as any)?.name || "—"}</TableCell>
                       <TableCell>{(trip.driver as any)?.name || "—"}</TableCell>
@@ -182,6 +202,21 @@ export default function Dashboard() {
                 )}
               </TableBody>
             </Table>
+            {!tripsLoading && trips.length > 0 && (
+              <div className="flex items-center justify-between px-4 py-3 border-t">
+                <p className="text-sm text-muted-foreground">
+                  Showing {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, trips.length)} of {trips.length} trips
+                </p>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(p => p - 1)}>
+                    <ChevronLeft className="h-4 w-4 mr-1" /> Previous
+                  </Button>
+                  <Button variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage(p => p + 1)}>
+                    Next <ChevronRight className="h-4 w-4 ml-1" />
+                  </Button>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 

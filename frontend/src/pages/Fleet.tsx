@@ -17,6 +17,8 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from "../components/ui/dialog"
 import { Plus, Search, Truck, Pencil, Trash2 } from "lucide-react"
+import { useAuthStore } from "../store/authStore"
+import { usePermissions } from "../lib/permissions"
 
 const statusVariant = (s: string) => {
   const map: Record<string, "success" | "info" | "warning" | "destructive" | "slate"> = {
@@ -26,12 +28,14 @@ const statusVariant = (s: string) => {
 }
 
 export default function Fleet() {
+  const user = useAuthStore(s => s.user)
+  const perm = usePermissions(user?.role)
   const [search, setSearch] = useState("")
   const [typeFilter, setTypeFilter] = useState("all")
   const [statusFilter, setStatusFilter] = useState("all")
   const [showDialog, setShowDialog] = useState(false)
   const [editVehicle, setEditVehicle] = useState<Vehicle | null>(null)
-  const [form, setForm] = useState({ registrationNo: "", name: "", type: "", maxLoadCapacity: "", odometer: "", acquisitionCost: "" })
+  const [form, setForm] = useState({ registrationNo: "", name: "", type: "", maxLoadCapacity: "", odometer: "", purchaseDate: "", acquisitionCost: "" })
   const qc = useQueryClient()
 
   const { data: vehicles = [], isLoading } = useQuery<Vehicle[]>({
@@ -51,7 +55,7 @@ export default function Fleet() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["vehicles"] }),
   })
 
-  const resetForm = () => setForm({ registrationNo: "", name: "", type: "", maxLoadCapacity: "", odometer: "", acquisitionCost: "" })
+  const resetForm = () => setForm({ registrationNo: "", name: "", type: "", maxLoadCapacity: "", odometer: "", purchaseDate: "", acquisitionCost: "" })
 
   const filtered = vehicles.filter(v => {
     const matchSearch = !search || v.name.toLowerCase().includes(search.toLowerCase()) || v.registrationNo.toLowerCase().includes(search.toLowerCase())
@@ -62,7 +66,7 @@ export default function Fleet() {
 
   const openEdit = (v: Vehicle) => {
     setEditVehicle(v)
-    setForm({ registrationNo: v.registrationNo, name: v.name, type: v.type, maxLoadCapacity: String(v.maxLoadCapacity), odometer: String(v.odometer), acquisitionCost: String(v.acquisitionCost) })
+    setForm({ registrationNo: v.registrationNo, name: v.name, type: v.type, maxLoadCapacity: String(v.maxLoadCapacity), odometer: String(v.odometer), purchaseDate: (v as any).purchaseDate?.split("T")[0] || "", acquisitionCost: String(v.acquisitionCost) })
     setShowDialog(true)
   }
 
@@ -79,9 +83,11 @@ export default function Fleet() {
           <h1 className="text-2xl font-semibold tracking-tight">Fleet</h1>
           <p className="text-sm text-muted-foreground">Vehicle registry and lifecycle management</p>
         </div>
-        <Button onClick={() => { setEditVehicle(null); resetForm(); setShowDialog(true) }} className="gap-2">
-          <Plus className="h-4 w-4" /> Add Vehicle
-        </Button>
+        {perm.canCreate("fleet") && (
+          <Button onClick={() => { setEditVehicle(null); resetForm(); setShowDialog(true) }} className="gap-2">
+            <Plus className="h-4 w-4" /> Add Vehicle
+          </Button>
+        )}
       </div>
 
       <Card className="p-4">
@@ -123,6 +129,7 @@ export default function Fleet() {
                 <TableHead>Capacity</TableHead>
                 <TableHead>Odometer</TableHead>
                 <TableHead>Cost</TableHead>
+                <TableHead>Purchase Date</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="w-20">Actions</TableHead>
               </TableRow>
@@ -130,10 +137,10 @@ export default function Fleet() {
             <TableBody>
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>{Array.from({ length: 8 }).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-16" /></TableCell>)}</TableRow>
+                  <TableRow key={i}>{Array.from({ length: 9 }).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-16" /></TableCell>)}</TableRow>
                 ))
               ) : filtered.length === 0 ? (
-                <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">No vehicles found.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">No vehicles found.</TableCell></TableRow>
               ) : (
                 filtered.map(v => (
                   <TableRow key={v.id} className="cursor-pointer hover:bg-muted/50" onClick={() => openEdit(v)}>
@@ -143,11 +150,16 @@ export default function Fleet() {
                     <TableCell>{v.maxLoadCapacity} kg</TableCell>
                     <TableCell>{v.odometer.toLocaleString()} km</TableCell>
                     <TableCell>${v.acquisitionCost.toLocaleString()}</TableCell>
+                    <TableCell>{(v as any).purchaseDate ? new Date((v as any).purchaseDate).toLocaleDateString() : "-"}</TableCell>
                     <TableCell><Badge variant={statusVariant(v.status)}>{v.status.replace("_", " ")}</Badge></TableCell>
                     <TableCell>
                       <div className="flex gap-1" onClick={e => e.stopPropagation()}>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(v)}><Pencil className="h-3.5 w-3.5" /></Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => deleteMutation.mutate(String(v.id))}><Trash2 className="h-3.5 w-3.5" /></Button>
+                        {perm.canEdit("fleet") && (
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(v)}><Pencil className="h-3.5 w-3.5" /></Button>
+                        )}
+                        {perm.canDelete("fleet") && (
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => deleteMutation.mutate(String(v.id))}><Trash2 className="h-3.5 w-3.5" /></Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -185,6 +197,10 @@ export default function Fleet() {
               <div className="space-y-2">
                 <label className="text-sm font-medium">Odometer (km)</label>
                 <Input type="number" placeholder="e.g. 15000" value={form.odometer} onChange={e => setForm({ ...form, odometer: e.target.value })} />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Purchase Date</label>
+                <Input type="date" value={form.purchaseDate} onChange={e => setForm({ ...form, purchaseDate: e.target.value })} />
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Acquisition Cost ($)</label>

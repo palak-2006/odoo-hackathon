@@ -14,6 +14,8 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from "../components/ui/dialog"
 import { Plus, Search, Pencil, Trash2, Shield, Phone, Calendar } from "lucide-react"
+import { useAuthStore } from "../store/authStore"
+import { usePermissions } from "../lib/permissions"
 
 const statusVariant = (s: string) => ({
   AVAILABLE: "success" as const, ON_TRIP: "info" as const, OFF_DUTY: "slate" as const, SUSPENDED: "destructive" as const,
@@ -23,8 +25,10 @@ export default function Drivers() {
   const [search, setSearch] = useState("")
   const [showModal, setShowModal] = useState(false)
   const [edit, setEdit] = useState<Driver | null>(null)
-  const [form, setForm] = useState({ name: "", licenseNumber: "", licenseCategory: "", licenseExpiry: "", contactNumber: "", safetyScore: "100" })
+  const [form, setForm] = useState({ name: "", licenseNumber: "", licenseCategory: "", licenseExpiry: "", contactNumber: "", emergencyContact: "", safetyScore: "100", tripCompletionRate: "100" })
   const qc = useQueryClient()
+  const user = useAuthStore(s => s.user)
+  const perm = usePermissions(user?.role)
 
   const { data: drivers = [], isLoading } = useQuery<Driver[]>({ queryKey: ["drivers"], queryFn: () => api.get("/drivers").then(r => r.data) })
 
@@ -41,21 +45,24 @@ export default function Drivers() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["drivers"] }),
   })
 
-  const resetForm = () => setForm({ name: "", licenseNumber: "", licenseCategory: "", licenseExpiry: "", contactNumber: "", safetyScore: "100" })
+  const resetForm = () => setForm({ name: "", licenseNumber: "", licenseCategory: "", licenseExpiry: "", contactNumber: "", emergencyContact: "", safetyScore: "100", tripCompletionRate: "100" })
 
   const filtered = drivers.filter(d => !search || d.name.toLowerCase().includes(search.toLowerCase()) || d.licenseNumber.toLowerCase().includes(search.toLowerCase()))
 
   const openEdit = (d: Driver) => {
-    setEdit(d); setForm({ name: d.name, licenseNumber: d.licenseNumber, licenseCategory: d.licenseCategory, licenseExpiry: d.licenseExpiry.split("T")[0], contactNumber: d.contactNumber, safetyScore: String(d.safetyScore) }); setShowModal(true)
+    setEdit(d); setForm({ name: d.name, licenseNumber: d.licenseNumber, licenseCategory: d.licenseCategory, licenseExpiry: d.licenseExpiry.split("T")[0], contactNumber: d.contactNumber, emergencyContact: d.emergencyContact || "", safetyScore: String(d.safetyScore), tripCompletionRate: String(d.tripCompletionRate || 100) }); setShowModal(true)
   }
 
-  const safetyColor = (score: number) => score >= 80 ? "text-emerald-600" : score >= 60 ? "text-amber-600" : "text-red-600"
+  const safetyColor = (score: number | undefined) => (score ?? 0) >= 80 ? "text-emerald-600" : (score ?? 0) >= 60 ? "text-amber-600" : "text-red-600"
+  const completionColor = (rate: number | undefined) => (rate ?? 0) >= 80 ? "text-emerald-600" : (rate ?? 0) >= 60 ? "text-amber-600" : "text-red-600"
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div><h1 className="text-2xl font-semibold tracking-tight">Drivers</h1><p className="text-sm text-muted-foreground">Driver profiles, licenses, and safety compliance</p></div>
-        <Button onClick={() => { setEdit(null); resetForm(); setShowModal(true) }} className="gap-2"><Plus className="h-4 w-4" /> Add Driver</Button>
+        {perm.canCreate("drivers") && (
+          <Button onClick={() => { setEdit(null); resetForm(); setShowModal(true) }} className="gap-2"><Plus className="h-4 w-4" /> Add Driver</Button>
+        )}
       </div>
 
       <Card className="p-4">
@@ -68,11 +75,11 @@ export default function Drivers() {
       <Card><CardContent className="p-0">
         <Table>
           <TableHeader>
-            <TableRow><TableHead>Name</TableHead><TableHead>License No</TableHead><TableHead>Category</TableHead><TableHead>Expiry</TableHead><TableHead>Safety</TableHead><TableHead>Contact</TableHead><TableHead>Status</TableHead><TableHead className="w-20">Actions</TableHead></TableRow>
+            <TableRow><TableHead>Name</TableHead><TableHead>License No</TableHead><TableHead>Category</TableHead><TableHead>Expiry</TableHead><TableHead>Safety</TableHead><TableHead>Trip Completion</TableHead><TableHead>Contact</TableHead><TableHead>Emergency Contact</TableHead><TableHead>Status</TableHead><TableHead className="w-20">Actions</TableHead></TableRow>
           </TableHeader>
           <TableBody>
-            {isLoading ? Array.from({ length: 5 }).map((_, i) => (<TableRow key={i}>{Array.from({ length: 8 }).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-16" /></TableCell>)}</TableRow>)) :
-             filtered.length === 0 ? <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">No drivers found.</TableCell></TableRow> :
+            {isLoading ? Array.from({ length: 5 }).map((_, i) => (<TableRow key={i}>{Array.from({ length: 10 }).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-16" /></TableCell>)}</TableRow>)) :
+             filtered.length === 0 ? <TableRow><TableCell colSpan={10} className="text-center py-8 text-muted-foreground">No drivers found.</TableCell></TableRow> :
              filtered.map(d => (
               <TableRow key={d.id} className="cursor-pointer hover:bg-muted/50" onClick={() => openEdit(d)}>
                 <TableCell className="font-medium">{d.name}</TableCell>
@@ -80,11 +87,17 @@ export default function Drivers() {
                 <TableCell>{d.licenseCategory}</TableCell>
                 <TableCell className="flex items-center gap-1"><Calendar className="h-3 w-3 text-muted-foreground" />{new Date(d.licenseExpiry).toLocaleDateString()}</TableCell>
                 <TableCell><span className={`font-medium ${safetyColor(d.safetyScore)}`}>{d.safetyScore}</span></TableCell>
+                <TableCell><span className={`font-medium ${completionColor(d.tripCompletionRate)}`}>{d.tripCompletionRate}%</span></TableCell>
                 <TableCell className="flex items-center gap-1"><Phone className="h-3 w-3 text-muted-foreground" />{d.contactNumber}</TableCell>
+                <TableCell>{d.emergencyContact}</TableCell>
                 <TableCell><Badge variant={statusVariant(d.status)}>{d.status.replace("_", " ")}</Badge></TableCell>
                 <TableCell><div className="flex gap-1" onClick={e => e.stopPropagation()}>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(d)}><Pencil className="h-3.5 w-3.5" /></Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => deleteMutation.mutate(String(d.id))}><Trash2 className="h-3.5 w-3.5" /></Button>
+                  {perm.canEdit("drivers") && (
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(d)}><Pencil className="h-3.5 w-3.5" /></Button>
+                  )}
+                  {perm.canDelete("drivers") && (
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => deleteMutation.mutate(String(d.id))}><Trash2 className="h-3.5 w-3.5" /></Button>
+                  )}
                 </div></TableCell>
               </TableRow>
              ))}
@@ -102,6 +115,8 @@ export default function Drivers() {
               <div className="space-y-2"><label className="text-sm font-medium">License Category *</label><Input placeholder="A, B, C..." value={form.licenseCategory} onChange={e => setForm({...form, licenseCategory: e.target.value})} required /></div>
               <div className="space-y-2"><label className="text-sm font-medium">Expiry Date *</label><Input type="date" value={form.licenseExpiry} onChange={e => setForm({...form, licenseExpiry: e.target.value})} required /></div>
               <div className="space-y-2"><label className="text-sm font-medium">Contact No *</label><Input value={form.contactNumber} onChange={e => setForm({...form, contactNumber: e.target.value})} required /></div>
+              <div className="space-y-2"><label className="text-sm font-medium">Emergency Contact</label><Input value={form.emergencyContact} onChange={e => setForm({...form, emergencyContact: e.target.value})} /></div>
+              <div className="space-y-2"><label className="text-sm font-medium">Trip Completion %</label><Input type="number" min="0" max="100" value={form.tripCompletionRate} onChange={e => setForm({...form, tripCompletionRate: e.target.value})} /></div>
               <div className="space-y-2"><label className="text-sm font-medium">Safety Score</label><Input type="number" min="0" max="100" value={form.safetyScore} onChange={e => setForm({...form, safetyScore: e.target.value})} /></div>
             </div>
             <DialogFooter><Button variant="outline" type="button" onClick={() => setShowModal(false)}>Cancel</Button><Button type="submit">{edit ? "Update" : "Add Driver"}</Button></DialogFooter>

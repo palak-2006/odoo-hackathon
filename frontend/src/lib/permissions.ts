@@ -1,0 +1,29 @@
+export type Role = "FLEET_MANAGER" | "DISPATCHER" | "SAFETY_OFFICER" | "FINANCIAL_ANALYST"
+
+const permissions: Record<string, Record<Role, string>> = {
+  dashboard: { FLEET_MANAGER: "full", DISPATCHER: "full", SAFETY_OFFICER: "full", FINANCIAL_ANALYST: "full" },
+  fleet: { FLEET_MANAGER: "full", DISPATCHER: "view", SAFETY_OFFICER: "view", FINANCIAL_ANALYST: "view" },
+  drivers: { FLEET_MANAGER: "full", DISPATCHER: "view", SAFETY_OFFICER: "full", FINANCIAL_ANALYST: "none" },
+  trips: { FLEET_MANAGER: "full", DISPATCHER: "full", SAFETY_OFFICER: "view", FINANCIAL_ANALYST: "none" },
+  maintenance: { FLEET_MANAGER: "full", DISPATCHER: "view", SAFETY_OFFICER: "view", FINANCIAL_ANALYST: "view" },
+  expenses: { FLEET_MANAGER: "view", DISPATCHER: "view", SAFETY_OFFICER: "none", FINANCIAL_ANALYST: "full" },
+  reports: { FLEET_MANAGER: "view", DISPATCHER: "view", SAFETY_OFFICER: "view", FINANCIAL_ANALYST: "full" },
+  settings: { FLEET_MANAGER: "none", DISPATCHER: "none", SAFETY_OFFICER: "none", FINANCIAL_ANALYST: "none" },
+}
+
+export function canAccess(role: Role | undefined, module: string, action?: string): boolean {
+  if (!role) return false
+  const perm = permissions[module]?.[role] || "none"
+  if (perm === "none") return false
+  if (perm === "full") return true
+  return !action || action === "view"
+}
+
+export function usePermissions(role: Role | undefined) {
+  return {
+    canView: (module: string) => canAccess(role, module, "view"),
+    canCreate: (module: string) => canAccess(role, module, "create"),
+    canEdit: (module: string) => canAccess(role, module, "edit"),
+    canDelete: (module: string) => canAccess(role, module, "delete"),
+  }
+}

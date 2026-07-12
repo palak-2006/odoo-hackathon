@@ -15,8 +15,12 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "../components/ui/select"
 import { Plus, Fuel, Receipt } from "lucide-react"
+import { useAuthStore } from "../store/authStore"
+import { usePermissions } from "../lib/permissions"
 
 export default function Expenses() {
+  const user = useAuthStore(s => s.user)
+  const perm = usePermissions(user?.role)
   const [tab, setTab] = useState<"fuel" | "expense">("fuel")
   const [showFuel, setShowFuel] = useState(false)
   const [showExpense, setShowExpense] = useState(false)
@@ -42,8 +46,8 @@ export default function Expenses() {
       <div className="flex items-center justify-between">
         <div><h1 className="text-2xl font-semibold tracking-tight">Fuel & Expenses</h1><p className="text-sm text-muted-foreground">Track operational costs per vehicle and trip</p></div>
         <div className="flex gap-2">
-          <Button onClick={() => setShowFuel(true)} className="gap-2"><Fuel className="h-4 w-4" /> Log Fuel</Button>
-          <Button onClick={() => setShowExpense(true)} variant="outline" className="gap-2"><Receipt className="h-4 w-4" /> Add Expense</Button>
+          {perm.canCreate("expenses") && <Button onClick={() => setShowFuel(true)} className="gap-2"><Fuel className="h-4 w-4" /> Log Fuel</Button>}
+          {perm.canCreate("expenses") && <Button onClick={() => setShowExpense(true)} variant="outline" className="gap-2"><Receipt className="h-4 w-4" /> Add Expense</Button>}
         </div>
       </div>
 

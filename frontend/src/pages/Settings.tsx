@@ -1,4 +1,4 @@
-import { useAuth } from "../context/AuthContext"
+import { useAuthStore } from "../store/authStore"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card"
 import { Input } from "../components/ui/input"
 import { Button } from "../components/ui/button"
@@ -10,21 +10,35 @@ import { Separator } from "../components/ui/separator"
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "../components/ui/select"
-import { Shield, Users, Building2, Bell, Palette, Key } from "lucide-react"
+import { Shield, Users, Building2, Bell, Palette } from "lucide-react"
 import { useState } from "react"
 
 const tabs = ["General", "User Management", "Roles & Permissions", "Notifications", "Appearance"]
 
-export default function Settings() {
-  const { user } = useAuth()
-  const [activeTab, setActiveTab] = useState("General")
-
-  const roleColor = (role: string) => {
-    const map: Record<string, "success" | "info" | "warning" | "default" | "destructive"> = {
-      FLEET_MANAGER: "info", DISPATCHER: "warning", SAFETY_OFFICER: "success", FINANCIAL_ANALYST: "default", ADMIN: "destructive",
-    }
-    return map[role] || "default"
+const roleColor = (role: string) => {
+  const map: Record<string, "success" | "info" | "warning" | "default"> = {
+    FLEET_MANAGER: "info", DISPATCHER: "warning", SAFETY_OFFICER: "success", FINANCIAL_ANALYST: "default",
   }
+  return map[role] || "default"
+}
+
+const permMatrix: Record<string, string[]> = {
+  Dashboard: ["Full", "Full", "Full", "Full"],
+  Fleet: ["Full", "View", "View", "View"],
+  Drivers: ["Full", "View", "Full", "No"],
+  Trips: ["Full", "Full", "View", "No"],
+  Maintenance: ["Full", "View", "View", "View"],
+  "Fuel & Expenses": ["View", "View", "No", "Full"],
+  Reports: ["View", "View", "View", "Full"],
+  Settings: ["No", "No", "No", "No"],
+}
+
+const permVariant = (p: string) =>
+  p === "Full" ? "success" as const : p === "View" ? "info" as const : "destructive" as const
+
+export default function Settings() {
+  const user = useAuthStore(s => s.user)
+  const [activeTab, setActiveTab] = useState("General")
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -109,36 +123,20 @@ export default function Settings() {
                   <TableHead>Dispatcher</TableHead>
                   <TableHead>Safety Officer</TableHead>
                   <TableHead>Finance</TableHead>
-                  <TableHead>Admin</TableHead>
                 </TableRow>
               </TableHeader>
-              {(() => {
-                const permMatrix: Record<string, string[]> = {
-                  "Dashboard": ["Full","Full","Full","Full","Full"],
-                  "Fleet": ["Full","View","View","View","Full"],
-                  "Drivers": ["Full","View","Full","No","Full"],
-                  "Trips": ["Full","Full","View","No","Full"],
-                  "Maintenance": ["Full","View","View","View","Full"],
-                  "Fuel & Expenses": ["View","View","No","Full","Full"],
-                  "Reports": ["View","View","View","Full","Full"],
-                  "Settings": ["No","No","No","No","Full"],
-                }
-                const permVariant = (p: string) => p === "Full" ? "success" as const : p === "View" ? "info" as const : "destructive" as const
-                return (
-                  <TableBody>
-                    {Object.entries(permMatrix).map(([mod, perms]) => (
-                      <TableRow key={mod}>
-                        <TableCell className="font-medium">{mod}</TableCell>
-                        {perms.map((perm, i) => (
-                          <TableCell key={i}>
-                            <Badge variant={permVariant(perm)} className="text-[10px] px-1.5 py-0">{perm}</Badge>
-                          </TableCell>
-                        ))}
-                      </TableRow>
+              <TableBody>
+                {Object.entries(permMatrix).map(([mod, perms]) => (
+                  <TableRow key={mod}>
+                    <TableCell className="font-medium">{mod}</TableCell>
+                    {perms.map((perm, i) => (
+                      <TableCell key={i}>
+                        <Badge variant={permVariant(perm)} className="text-[10px] px-1.5 py-0">{perm}</Badge>
+                      </TableCell>
                     ))}
-                  </TableBody>
-                )
-              })()}
+                  </TableRow>
+                ))}
+              </TableBody>
             </Table>
           </CardContent>
         </Card>

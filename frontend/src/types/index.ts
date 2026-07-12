@@ -1,14 +1,15 @@
 export interface User {
-  id: number; email: string; name: string; role: "FLEET_MANAGER" | "DRIVER" | "SAFETY_OFFICER" | "FINANCIAL_ANALYST";
+  id: number; email: string; name: string;   role: "FLEET_MANAGER" | "DISPATCHER" | "SAFETY_OFFICER" | "FINANCIAL_ANALYST";
 }
 export interface Vehicle {
   id: number; registrationNo: string; name: string; type: string; maxLoadCapacity: number;
-  odometer: number; acquisitionCost: number; status: "AVAILABLE" | "ON_TRIP" | "IN_SHOP" | "RETIRED";
+  odometer: number; acquisitionCost: number; purchaseDate?: string; status: "AVAILABLE" | "ON_TRIP" | "IN_SHOP" | "RETIRED";
   createdAt: string; updatedAt: string;
 }
 export interface Driver {
   id: number; name: string; licenseNumber: string; licenseCategory: string; licenseExpiry: string;
-  contactNumber: string; safetyScore: number; status: "AVAILABLE" | "ON_TRIP" | "OFF_DUTY" | "SUSPENDED";
+  contactNumber: string; emergencyContact?: string; safetyScore: number; tripCompletionRate?: number;
+  status: "AVAILABLE" | "ON_TRIP" | "OFF_DUTY" | "SUSPENDED";
   createdAt: string; updatedAt: string;
 }
 export interface Trip {
