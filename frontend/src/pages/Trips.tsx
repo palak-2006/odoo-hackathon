@@ -16,7 +16,7 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "../components/ui/select"
-import { Plus, MapPin, Play, CheckCircle2, XCircle, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Map as MapIcon } from "lucide-react"
+import { Plus, MapPin, Play, CheckCircle2, XCircle, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Map as MapIcon, Maximize2 } from "lucide-react"
 import TripMap from "../components/ui/trip-map"
 import { useAuthStore } from "../store/authStore"
 import { usePermissions } from "../lib/permissions"
@@ -189,7 +189,14 @@ export default function Trips() {
       <Dialog open={!!showMap} onOpenChange={() => setShowMap(null)}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><MapIcon className="h-4 w-4" /> Trip Route</DialogTitle>
+            <div className="flex items-center justify-between gap-4">
+              <DialogTitle className="flex items-center gap-2"><MapIcon className="h-4 w-4" /> Trip Route</DialogTitle>
+              <Button size="sm" variant="outline" className="gap-2" onClick={() => {
+                if (!showMap) return
+                const query = new URLSearchParams({ source: showMap.source, destination: showMap.destination, live: String(showMap.status === "DISPATCHED"), driver: (showMap.driver as any)?.name || "", vehicle: (showMap.vehicle as any)?.name || "" })
+                window.open(`/map?${query.toString()}`, "_blank", "noopener,noreferrer")
+              }}><Maximize2 className="h-3.5 w-3.5" /> Full screen</Button>
+            </div>
             <DialogDescription>{showMap?.source} → {showMap?.destination}</DialogDescription>
           </DialogHeader>
           {showMap && <>

@@ -1,5 +1,5 @@
 export interface User {
-  id: number; email: string; name: string;   role: "FLEET_MANAGER" | "DISPATCHER" | "SAFETY_OFFICER" | "FINANCIAL_ANALYST";
+  id: number; email: string; name: string;   role: "FLEET_MANAGER" | "DISPATCHER" | "SAFETY_OFFICER" | "FINANCIAL_ANALYST" | "ADMIN";
 }
 export interface Vehicle {
   id: number; registrationNo: string; name: string; type: string; maxLoadCapacity: number;

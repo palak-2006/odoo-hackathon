@@ -16,11 +16,12 @@ async function seed() {
   console.log("Cleared TransitOps application database");
 
   const password = await bcrypt.hash("123456", 10);
-  const [fleetManager, dispatcher, safetyOfficer, financialAnalyst] = await User.create([
+  const [fleetManager, dispatcher, safetyOfficer, financialAnalyst, admin] = await User.create([
     { email: "fleet@gmail.com", password, name: "Fleet Manager", role: "FLEET_MANAGER" },
     { email: "dispatcher@gmail.com", password, name: "Dispatch Coordinator", role: "DISPATCHER" },
     { email: "safety@gmail.com", password, name: "Safety Officer", role: "SAFETY_OFFICER" },
     { email: "finance@gmail.com", password, name: "Financial Analyst", role: "FINANCIAL_ANALYST" },
+    { email: "admin@gmail.com", password, name: "System Administrator", role: "ADMIN" },
   ]);
 
   const vehicles = await Vehicle.create([
@@ -74,7 +75,7 @@ async function seed() {
     { type: "Toll", description: "NH48 Ahmedabad–Surat toll", amount: 1080, date: at("2026-07-07"), vehicleId: vehicles[4]._id, userId: financialAnalyst._id },
   ]);
 
-  console.log("Seeded 4 users, 8 vehicles, 6 drivers, 6 trips, 4 maintenance logs, 5 fuel logs and 4 expenses.");
+  console.log("Seeded 5 users, 8 vehicles, 6 drivers, 6 trips, 4 maintenance logs, 5 fuel logs and 4 expenses.");
   await mongoose.disconnect();
 }
 

@@ -83,7 +83,7 @@ export default function Drivers() {
             {isLoading ? Array.from({ length: 5 }).map((_, i) => (<TableRow key={i}>{Array.from({ length: 10 }).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-16" /></TableCell>)}</TableRow>)) :
              filtered.length === 0 ? <TableRow><TableCell colSpan={10} className="text-center py-8 text-muted-foreground">No drivers found.</TableCell></TableRow> :
              filtered.map(d => (
-              <TableRow key={d.id} className="cursor-pointer hover:bg-muted/50" onClick={() => openEdit(d)}>
+              <TableRow key={d.id} className={perm.canEdit("drivers") ? "cursor-pointer hover:bg-muted/50" : ""} onClick={perm.canEdit("drivers") ? () => openEdit(d) : undefined}>
                 <TableCell className="font-medium">{d.name}</TableCell>
                 <TableCell className="font-mono text-xs">{d.licenseNumber}</TableCell>
                 <TableCell>{d.licenseCategory}</TableCell>

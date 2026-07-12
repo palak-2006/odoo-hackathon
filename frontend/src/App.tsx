@@ -12,6 +12,7 @@ import Maintenance from "./pages/Maintenance"
 import Expenses from "./pages/Expenses"
 import Reports from "./pages/Reports"
 import Settings from "./pages/Settings"
+import LiveMap from "./pages/LiveMap"
 import { canAccess } from "./lib/permissions"
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -20,6 +21,13 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   if (loading) return <div className="flex items-center justify-center h-screen"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>
   if (!user) return <Navigate to="/login" />
   return <Layout>{children}</Layout>
+}
+
+function BareProtectedRoute({ children }: { children: React.ReactNode }) {
+  const user = useAuthStore(s => s.user)
+  const loading = useAuthStore(s => s.loading)
+  if (loading) return <div className="flex items-center justify-center h-screen"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>
+  return user ? <>{children}</> : <Navigate to="/login" />
 }
 
 function ModuleRoute({ module, children }: { module: string; children: React.ReactNode }) {
@@ -48,6 +56,7 @@ export default function App() {
       <Route path="/expenses" element={<ProtectedRoute><ModuleRoute module="expenses"><Expenses /></ModuleRoute></ProtectedRoute>} />
       <Route path="/reports" element={<ProtectedRoute><ModuleRoute module="reports"><Reports /></ModuleRoute></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><ModuleRoute module="settings"><Settings /></ModuleRoute></ProtectedRoute>} />
+      <Route path="/map" element={<BareProtectedRoute><LiveMap /></BareProtectedRoute>} />
       <Route path="*" element={<Navigate to="/" />} />
     </Routes>
   )

@@ -144,7 +144,7 @@ export default function Fleet() {
                 <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">No vehicles found.</TableCell></TableRow>
               ) : (
                 filtered.map(v => (
-                  <TableRow key={v.id} className="cursor-pointer hover:bg-muted/50" onClick={() => openEdit(v)}>
+                  <TableRow key={v.id} className={perm.canEdit("fleet") ? "cursor-pointer hover:bg-muted/50" : ""} onClick={perm.canEdit("fleet") ? () => openEdit(v) : undefined}>
                     <TableCell className="font-medium">{v.registrationNo}</TableCell>
                     <TableCell>{v.name}</TableCell>
                     <TableCell>{v.type}</TableCell>

@@ -12,6 +12,7 @@ const roles = [
   { value: "DISPATCHER", label: "Dispatcher", desc: "Trip dispatch & monitoring" },
   { value: "SAFETY_OFFICER", label: "Safety Officer", desc: "Compliance & driver safety" },
   { value: "FINANCIAL_ANALYST", label: "Financial Analyst", desc: "Cost & expense analytics" },
+  { value: "ADMIN", label: "Admin", desc: "Full system administration" },
 ]
 
 export default function Login() {

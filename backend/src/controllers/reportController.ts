@@ -24,6 +24,16 @@ export async function dashboardKPI(req: AuthRequest, res: Response) {
   } catch { res.status(500).json({ error: "Failed to fetch KPIs" }); }
 }
 
+export async function dashboardTrips(req: AuthRequest, res: Response) {
+  try {
+    const trips = await Trip.find().populate("vehicleId driverId").sort({ createdAt: -1 }).limit(5);
+    res.json(trips.map(trip => {
+      const value: any = trip.toObject();
+      return { ...value, id: String(value._id), vehicle: value.vehicleId, driver: value.driverId };
+    }));
+  } catch { res.status(500).json({ error: "Failed to fetch dashboard trips" }); }
+}
+
 export async function fuelEfficiency(req: AuthRequest, res: Response) {
   try {
     const trips = await Trip.find({ status: "COMPLETED", fuelConsumed: { $ne: null } }).populate("vehicleId");
