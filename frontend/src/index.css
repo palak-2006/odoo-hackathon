@@ -61,7 +61,12 @@
     @apply bg-background text-foreground;
   }
 
-  /* A deliberate data-card layout for list pages, rather than a squeezed table. */
+  /* Premium controls card styling */
+  .controls-card {
+    @apply bg-card/60 backdrop-blur-md border border-border/60 shadow-sm shadow-primary/5 rounded-2xl transition-all duration-300 hover:shadow-md hover:border-border/80;
+  }
+
+  /* A deliberate premium data-card layout for list pages, rather than a squeezed table. */
   .data-card-view table,
   .data-card-view tbody,
   .data-card-view tr,
@@ -69,11 +74,75 @@
     display: block;
   }
   .data-card-view thead { @apply sr-only; }
-  .data-card-view tbody { @apply grid grid-cols-1 gap-4 p-4 md:grid-cols-2 2xl:grid-cols-3; }
-  .data-card-view tr { @apply relative overflow-hidden rounded-xl border bg-card p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md; }
-  .data-card-view tr::before { content: ""; @apply absolute inset-x-0 top-0 h-1 bg-primary/70; }
-  .data-card-view td { @apply border-0 px-0 py-2 text-sm; }
-  .data-card-view td:not(:first-child) { @apply border-t border-border/60; }
-  .data-card-view td:first-child { @apply pt-1 text-base font-semibold tracking-tight; }
-  .data-card-view td:last-child { @apply flex items-center justify-end border-b-0 pb-0; }
+  .data-card-view tbody { @apply grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5; }
+  
+  .data-card-view tr { 
+    @apply relative overflow-hidden rounded-xl border border-border/60 bg-card p-3.5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md hover:border-primary/20 flex flex-col justify-between; 
+  }
+  .data-card-view tr::before { 
+    content: ""; 
+    @apply absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary/50 to-primary; 
+  }
+  
+  .data-card-view td { 
+    @apply border-0 px-0 py-1 text-xs flex items-center justify-between gap-4; 
+  }
+  .data-card-view td:not(:first-child) { 
+    border-top: 0; 
+  }
+  .data-card-view td:first-child { 
+    @apply pb-1.5 pt-0 text-sm font-bold tracking-tight text-foreground border-b border-border/40 mb-1.5 w-full block; 
+  }
+  .data-card-view td:last-child { 
+    @apply flex items-center justify-end border-t border-border/40 mt-2 pt-2 pb-0 w-full; 
+  }
+
+  /* Key-Value labels for Fleet Page Cards */
+  .fleet-page-view td:nth-child(2)::before { content: "Registration"; @apply text-xs text-muted-foreground font-medium; }
+  .fleet-page-view td:nth-child(3)::before { content: "Type"; @apply text-xs text-muted-foreground font-medium; }
+  .fleet-page-view td:nth-child(4)::before { content: "Odometer"; @apply text-xs text-muted-foreground font-medium; }
+  .fleet-page-view td:nth-child(5)::before { content: "Load Capacity"; @apply text-xs text-muted-foreground font-medium; }
+  .fleet-page-view td:nth-child(6)::before { content: "Status"; @apply text-xs text-muted-foreground font-medium; }
+
+  /* Key-Value labels for Drivers Page Cards */
+  .drivers-page-view td:nth-child(2)::before { content: "License No"; @apply text-xs text-muted-foreground font-medium; }
+  .drivers-page-view td:nth-child(3)::before { content: "Category"; @apply text-xs text-muted-foreground font-medium; }
+  .drivers-page-view td:nth-child(4)::before { content: "Expiry Date"; @apply text-xs text-muted-foreground font-medium; }
+  .drivers-page-view td:nth-child(5)::before { content: "Safety Score"; @apply text-xs text-muted-foreground font-medium; }
+  .drivers-page-view td:nth-child(6)::before { content: "Completion Rate"; @apply text-xs text-muted-foreground font-medium; }
+  .drivers-page-view td:nth-child(7)::before { content: "Contact"; @apply text-xs text-muted-foreground font-medium; }
+  .drivers-page-view td:nth-child(8)::before { content: "Emergency Contact"; @apply text-xs text-muted-foreground font-medium; }
+  .drivers-page-view td:nth-child(9)::before { content: "Status"; @apply text-xs text-muted-foreground font-medium; }
+
+  /* Key-Value labels for Trips Page Cards */
+  .trips-page-view td:nth-child(2)::before { content: "Route"; @apply text-xs text-muted-foreground font-medium; }
+  .trips-page-view td:nth-child(3)::before { content: "Vehicle"; @apply text-xs text-muted-foreground font-medium; }
+  .trips-page-view td:nth-child(4)::before { content: "Driver"; @apply text-xs text-muted-foreground font-medium; }
+  .trips-page-view td:nth-child(5)::before { content: "Cargo Weight"; @apply text-xs text-muted-foreground font-medium; }
+  .trips-page-view td:nth-child(6)::before { content: "Planned Distance"; @apply text-xs text-muted-foreground font-medium; }
+  .trips-page-view td:nth-child(7)::before { content: "CO2 Emitted"; @apply text-xs text-muted-foreground font-medium; }
+  .trips-page-view td:nth-child(8)::before { content: "Status"; @apply text-xs text-muted-foreground font-medium; }
+
+  /* Key-Value labels for Maintenance Page Cards */
+  .maintenance-page-view td:nth-child(2)::before { content: "Service Type"; @apply text-xs text-muted-foreground font-medium; }
+  .maintenance-page-view td:nth-child(3)::before { content: "Cost"; @apply text-xs text-muted-foreground font-medium; }
+  .maintenance-page-view td:nth-child(4)::before { content: "Date"; @apply text-xs text-muted-foreground font-medium; }
+  .maintenance-page-view td:nth-child(5)::before { content: "Status"; @apply text-xs text-muted-foreground font-medium; }
+
+  /* Key-Value labels for Expenses Page Cards (Fuel Logs) */
+  .expenses-page-view.fuel-logs-view td:nth-child(2)::before { content: "Liters Refueled"; @apply text-xs text-muted-foreground font-medium; }
+  .expenses-page-view.fuel-logs-view td:nth-child(3)::before { content: "Total Cost"; @apply text-xs text-muted-foreground font-medium; }
+  .expenses-page-view.fuel-logs-view td:nth-child(4)::before { content: "Date"; @apply text-xs text-muted-foreground font-medium; }
+
+  /* Key-Value labels for Expenses Page Cards (Other Expenses) */
+  .expenses-page-view.other-expenses-view td:nth-child(2)::before { content: "Expense Type"; @apply text-xs text-muted-foreground font-medium; }
+  .expenses-page-view.other-expenses-view td:nth-child(3)::before { content: "Description"; @apply text-xs text-muted-foreground font-medium; }
+  .expenses-page-view.other-expenses-view td:nth-child(4)::before { content: "Amount"; @apply text-xs text-muted-foreground font-medium; }
+  .expenses-page-view.other-expenses-view td:nth-child(5)::before { content: "Date"; @apply text-xs text-muted-foreground font-medium; }
+
+  /* Key-Value labels for Documents Page Cards */
+  .documents-page-view td:nth-child(2)::before { content: "Document Type"; @apply text-xs text-muted-foreground font-medium; }
+  .documents-page-view td:nth-child(3)::before { content: "File Name"; @apply text-xs text-muted-foreground font-medium; }
+  .documents-page-view td:nth-child(4)::before { content: "Expiry Date"; @apply text-xs text-muted-foreground font-medium; }
+  .documents-page-view td:nth-child(5)::before { content: "Status"; @apply text-xs text-muted-foreground font-medium; }
 }

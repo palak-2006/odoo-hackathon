@@ -8,17 +8,17 @@ import {
 import { Bell, Moon, Sun, LogOut, User, Settings } from "lucide-react"
 import { useNavigate, useLocation } from "react-router-dom"
 
-const routeTitles: Record<string, string> = {
-  "/": "Dashboard",
-  "/fleet": "Fleet",
-  "/drivers": "Drivers",
-  "/trips": "Trips",
-  "/maintenance": "Maintenance",
-  "/expenses": "Fuel & Expenses",
-  "/reports": "Reports & Analytics",
-  "/documents": "Vehicle Documents",
-  "/settings": "Settings",
-  "/map": "Live Map",
+const routeMeta: Record<string, { title: string; description: string }> = {
+  "/": { title: "Dashboard", description: "Real-time fleet operations overview" },
+  "/fleet": { title: "Fleet", description: "Vehicle registry and lifecycle management" },
+  "/drivers": { title: "Drivers", description: "Driver profiles, licenses, and safety compliance" },
+  "/trips": { title: "Trips", description: "Create, dispatch, and monitor transportation trips" },
+  "/maintenance": { title: "Maintenance", description: "Track repairs, servicing, and vehicle downtime" },
+  "/expenses": { title: "Fuel & Expenses", description: "Track operational costs per vehicle and trip" },
+  "/reports": { title: "Reports & Analytics", description: "Operational insights and performance metrics" },
+  "/documents": { title: "Vehicle Documents", description: "Insurance, registration, pollution, and roadworthiness tracking" },
+  "/settings": { title: "Settings", description: "View system configuration and personal appearance preferences" },
+  "/map": { title: "Live Map", description: "Real-time vehicle location and route tracking" },
 }
 
 export default function Navbar() {
@@ -29,7 +29,7 @@ export default function Navbar() {
   const location = useLocation()
 
   const initials = user?.name?.split(" ").map(n => n[0]).join("").toUpperCase() || "U"
-  const title = routeTitles[location.pathname] || "TransitOps"
+  const meta = routeMeta[location.pathname] || { title: "TransitOps", description: "" }
 
   return (
     <header className="sticky top-0 z-30 h-16 bg-background border-b border-border flex items-center justify-between px-6">
@@ -38,8 +38,8 @@ export default function Navbar() {
           <span className="text-sm font-semibold">TO</span>
         </div>
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">TransitOps</p>
-          <h1 className="text-lg font-semibold leading-none">{title}</h1>
+          <h1 className="text-base font-semibold leading-none">{meta.title}</h1>
+          {meta.description && <p className="text-xs text-muted-foreground mt-1">{meta.description}</p>}
         </div>
       </div>
       <div className="flex items-center gap-3">

@@ -52,31 +52,27 @@ export default function Expenses() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Fuel & Expenses</h1>
-          <p className="text-sm text-muted-foreground">Track operational costs per vehicle and trip</p>
-        </div>
-        <div className="flex gap-2 items-center">
-          <DataViewToggle value={view} onChange={setView} />
-          {perm.canCreate("expenses") && <Button onClick={() => setShowFuel(true)} className="gap-2"><Fuel className="h-4 w-4" /> Log Fuel</Button>}
-          {perm.canCreate("expenses") && <Button onClick={() => setShowExpense(true)} variant="outline" className="gap-2"><Receipt className="h-4 w-4" /> Add Expense</Button>}
-        </div>
-      </div>
-
-      <div className="flex gap-1 bg-muted p-1 rounded-lg w-fit">
-        <button onClick={() => setTab("fuel")} className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${tab === "fuel" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>Fuel Logs</button>
-        <button onClick={() => setTab("expense")} className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${tab === "expense" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>Other Expenses</button>
-      </div>
-
-      <Card className="p-4">
-        <div className="relative max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input className="pl-9" placeholder="Search by vehicle, type, or description..." value={search} onChange={e => setSearch(e.target.value)} />
+      <Card className="controls-card p-4">
+        <div className="flex flex-wrap gap-4 items-center justify-between">
+          <div className="flex flex-wrap gap-4 items-center flex-1 max-w-3xl">
+            <div className="flex gap-1 bg-muted p-1 rounded-lg w-fit">
+              <button onClick={() => setTab("fuel")} className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${tab === "fuel" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>Fuel Logs</button>
+              <button onClick={() => setTab("expense")} className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${tab === "expense" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>Other Expenses</button>
+            </div>
+            <div className="relative flex-1 min-w-[200px] max-w-sm">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input className="pl-9" placeholder="Search by vehicle, type, or description..." value={search} onChange={e => setSearch(e.target.value)} />
+            </div>
+          </div>
+          <div className="flex gap-2 items-center">
+            <DataViewToggle value={view} onChange={setView} />
+            {perm.canCreate("expenses") && <Button onClick={() => setShowFuel(true)} className="gap-2"><Fuel className="h-4 w-4" /> Log Fuel</Button>}
+            {perm.canCreate("expenses") && <Button onClick={() => setShowExpense(true)} variant="outline" className="gap-2"><Receipt className="h-4 w-4" /> Add Expense</Button>}
+          </div>
         </div>
       </Card>
 
-      <Card className={view === "cards" ? "data-card-view" : ""}>
+      <Card className={view === "cards" ? `data-card-view expenses-page-view ${tab === "fuel" ? "fuel-logs-view" : "other-expenses-view"}` : ""}>
         <CardContent className="p-0">
           <Table>
             <TableHeader>

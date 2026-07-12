@@ -11,7 +11,7 @@ import { Separator } from "../components/ui/separator"
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "../components/ui/select"
-import { Shield, Users, Building2, Bell, Palette } from "lucide-react"
+import { Shield, Users, Building2, Bell, Palette, Save } from "lucide-react"
 import { useTheme } from "../context/ThemeContext"
 
 const tabs = ["General", "User Management", "Roles & Permissions", "Notifications", "Appearance"]
@@ -42,35 +42,34 @@ export default function Settings() {
   const user = useAuthStore(s => s.user)
   const [activeTab, setActiveTab] = useState("General")
   const { theme, setTheme } = useTheme()
-  const readOnly = true
+  const readOnly = user?.role !== "ADMIN"
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-          <p className="text-sm text-muted-foreground">View system configuration and personal appearance preferences</p>
+      <div className="flex items-center justify-between border-b pb-px">
+        <div className="flex gap-2 flex-wrap">
+          {tabs.map(tab => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`px-4 py-2 text-sm font-medium rounded-t-lg transition-colors ${activeTab === tab ? "bg-card border border-b-white border-border text-foreground -mb-px" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              {tab}
+            </button>
+          ))}
         </div>
-        <Badge variant="info">View only</Badge>
-      </div>
-
-      <div className="flex gap-2 flex-wrap border-b pb-px">
-        {tabs.map(tab => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2 text-sm font-medium rounded-t-lg transition-colors ${activeTab === tab ? "bg-card border border-b-white border-border text-foreground -mb-px" : "text-muted-foreground hover:text-foreground"}`}
-          >
-            {tab}
-          </button>
-        ))}
+        {readOnly && <Badge variant="info" className="mb-2">View only</Badge>}
       </div>
 
       {activeTab === "General" && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Building2 className="h-4 w-4" /> Company Settings</CardTitle>
-            <CardDescription>Organization details are visible here, but editing is disabled for this demo.</CardDescription>
+            <CardDescription>
+              {readOnly 
+                ? "Organization details are visible here, but editing is disabled for this demo." 
+                : "Manage organizational details and depot configurations."}
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
@@ -85,6 +84,11 @@ export default function Settings() {
                 <Select defaultValue="utc" disabled={readOnly}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="utc">UTC</SelectItem><SelectItem value="est">EST</SelectItem><SelectItem value="pst">PST</SelectItem></SelectContent></Select>
               </div>
             </div>
+            {!readOnly && (
+              <div className="flex justify-end mt-6">
+                <Button className="gap-2"><Save className="h-4 w-4" /> Save Changes</Button>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
@@ -152,7 +156,9 @@ export default function Settings() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Bell className="h-4 w-4" /> Notification Preferences</CardTitle>
-            <CardDescription>Preferences are visible, but editing is disabled.</CardDescription>
+            <CardDescription>
+              {readOnly ? "Preferences are visible, but editing is disabled." : "Manage alert preferences and notifications."}
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {["License Expiry Reminders", "Maintenance Due Alerts", "Trip Completion Reports", "Safety Score Changes"].map(item => (
@@ -169,6 +175,11 @@ export default function Settings() {
                 </Select>
               </div>
             ))}
+            {!readOnly && (
+              <div className="flex justify-end mt-6">
+                <Button className="gap-2"><Save className="h-4 w-4" /> Save Changes</Button>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
@@ -195,6 +206,11 @@ export default function Settings() {
                 <SelectContent><SelectItem value="on">On</SelectItem><SelectItem value="off">Off</SelectItem></SelectContent>
               </Select>
             </div>
+            {!readOnly && (
+              <div className="flex justify-end mt-6">
+                <Button className="gap-2"><Save className="h-4 w-4" /> Save Changes</Button>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}

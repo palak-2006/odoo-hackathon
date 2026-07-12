@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
-import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer } from "react-leaflet"
-import { Icon, LatLngExpression } from "leaflet"
+import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from "react-leaflet"
+import { Icon, LatLngBoundsExpression, LatLngExpression } from "leaflet"
 import "leaflet/dist/leaflet.css"
 import { Badge } from "./badge"
 
@@ -13,6 +13,7 @@ const markerIcon = new Icon({
 
 const DEFAULT_CENTER: LatLngExpression = [20, 0]
 const DEFAULT_ZOOM = 2
+type Coordinates = [number, number]
 
 async function geocode(query: string): Promise<LatLngExpression | null> {
   try {
@@ -22,6 +23,41 @@ async function geocode(query: string): Promise<LatLngExpression | null> {
   } catch {
     return null
   }
+}
+
+async function getRoadRoute(source: Coordinates, destination: Coordinates): Promise<LatLngExpression[] | null> {
+  try {
+    // OSRM uses longitude,latitude while Leaflet uses latitude,longitude.
+    const response = await fetch(
+      `https://router.project-osrm.org/route/v1/driving/${source[1]},${source[0]};${destination[1]},${destination[0]}?overview=full&geometries=geojson`
+    )
+    const data = await response.json()
+    const coordinates = data?.routes?.[0]?.geometry?.coordinates
+    return Array.isArray(coordinates)
+      ? coordinates.map(([longitude, latitude]: [number, number]) => [latitude, longitude] as Coordinates)
+      : null
+  } catch {
+    return null
+  }
+}
+
+function MapViewport({ points }: { points: LatLngExpression[] }) {
+  const map = useMap()
+
+  useEffect(() => {
+    // Leaflet needs a resize after its parent dialog becomes visible.
+    const timer = window.setTimeout(() => {
+      map.invalidateSize()
+      if (points.length > 1) {
+        map.fitBounds(points as LatLngBoundsExpression, { padding: [32, 32], maxZoom: 14 })
+      } else {
+        map.setView(points[0] || DEFAULT_CENTER, points.length ? 12 : DEFAULT_ZOOM)
+      }
+    }, 100)
+    return () => window.clearTimeout(timer)
+  }, [map, points])
+
+  return null
 }
 
 function analyzeRoute(source: string, destination: string) {
@@ -61,6 +97,7 @@ interface TripMapProps {
 export default function TripMap({ source, destination, isLive = false, driverName, vehicleName, fullScreen = false }: TripMapProps) {
   const [srcPos, setSrcPos] = useState<LatLngExpression | null>(null)
   const [dstPos, setDstPos] = useState<LatLngExpression | null>(null)
+  const [roadRoute, setRoadRoute] = useState<LatLngExpression[] | null>(null)
   const [loading, setLoading] = useState(true)
   const [progress, setProgress] = useState(0.38)
   const height = fullScreen ? "h-[calc(100vh-11rem)]" : "h-[300px]"
@@ -68,9 +105,11 @@ export default function TripMap({ source, destination, isLive = false, driverNam
 
   useEffect(() => {
     setLoading(true)
-    Promise.all([geocode(source), geocode(destination)]).then(([src, dst]) => {
+    setRoadRoute(null)
+    Promise.all([geocode(source), geocode(destination)]).then(async ([src, dst]) => {
       setSrcPos(src)
       setDstPos(dst)
+      setRoadRoute(src && dst ? await getRoadRoute(src as Coordinates, dst as Coordinates) : null)
       setLoading(false)
     })
   }, [source, destination])
@@ -98,11 +137,15 @@ export default function TripMap({ source, destination, isLive = false, driverNam
         {route.issues.map(issue => <Badge key={issue} variant="warning">{issue}</Badge>)}
         {route.alternatives.map(item => <Badge key={item} variant="info">{item}</Badge>)}
       </div>
-      <MapContainer center={center} zoom={positions.length > 1 ? undefined : DEFAULT_ZOOM} bounds={positions.length > 1 ? positions as any : undefined} className={`${height} w-full rounded-lg z-0`}>
-        <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+      <MapContainer center={center} zoom={positions.length ? 12 : DEFAULT_ZOOM} className={`${height} w-full rounded-lg z-0`}>
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+        />
+        <MapViewport points={roadRoute || positions} />
         {srcPos && <Marker position={srcPos} icon={markerIcon}><Popup>Source: {source}</Popup></Marker>}
         {dstPos && <Marker position={dstPos} icon={markerIcon}><Popup>Destination: {destination}</Popup></Marker>}
-        {srcPos && dstPos && <Polyline positions={[srcPos, dstPos]} color="#3B82F6" dashArray="10 10" />}
+        {srcPos && dstPos && <Polyline positions={roadRoute || [srcPos, dstPos]} color="#3B82F6" weight={5} opacity={0.8} dashArray={roadRoute ? undefined : "10 10"} />}
         {isLive && livePosition && (
           <>
             <CircleMarker center={livePosition} radius={19} pathOptions={{ color: "#2563eb", weight: 1, fillColor: "#2563eb", fillOpacity: 0.16 }} interactive={false} />

@@ -60,21 +60,19 @@ export default function Drivers() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div><h1 className="text-2xl font-semibold tracking-tight">Drivers</h1><p className="text-sm text-muted-foreground">Driver profiles, licenses, and safety compliance</p></div>
-        <div className="flex items-center gap-2"><DataViewToggle value={view} onChange={setView} />{perm.canCreate("drivers") && (
-          <Button onClick={() => { setEdit(null); resetForm(); setShowModal(true) }} className="gap-2"><Plus className="h-4 w-4" /> Add Driver</Button>
-        )}</div>
-      </div>
-
-      <Card className="p-4">
-        <div className="relative max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Search by name or license..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+      <Card className="controls-card p-4">
+        <div className="flex flex-wrap gap-4 items-center justify-between">
+          <div className="relative flex-1 min-w-[200px] max-w-sm">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input placeholder="Search by name or license..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+          </div>
+          <div className="flex items-center gap-2"><DataViewToggle value={view} onChange={setView} />{perm.canCreate("drivers") && (
+            <Button onClick={() => { setEdit(null); resetForm(); setShowModal(true) }} className="gap-2"><Plus className="h-4 w-4" /> Add Driver</Button>
+          )}</div>
         </div>
       </Card>
 
-      <Card className={view === "cards" ? "data-card-view" : ""}><CardContent className="p-0">
+      <Card className={view === "cards" ? "data-card-view drivers-page-view" : ""}><CardContent className="p-0">
         <Table>
           <TableHeader>
             <TableRow><TableHead>Name</TableHead><TableHead>License No</TableHead><TableHead>Category</TableHead><TableHead>Expiry</TableHead><TableHead className="text-center">Safety</TableHead><TableHead className="text-center">Trip Completion</TableHead><TableHead>Contact</TableHead><TableHead>Emergency Contact</TableHead><TableHead>Status</TableHead><TableHead className="w-20">Actions</TableHead></TableRow>

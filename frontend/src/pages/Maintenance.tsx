@@ -60,24 +60,19 @@ export default function Maintenance() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Maintenance</h1>
-          <p className="text-sm text-muted-foreground">Track repairs, servicing, and vehicle downtime</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <DataViewToggle value={view} onChange={setView} />
-          {perm.canCreate("maintenance") && <Button onClick={() => setShowModal(true)} className="gap-2"><Plus className="h-4 w-4" /> New Record</Button>}
-        </div>
-      </div>
-
-      <Card className="p-4">
-        <div className="relative max-w-sm">
-          <Input className="pl-3" placeholder="Search by vehicle or service..." value={search} onChange={e => setSearch(e.target.value)} />
+      <Card className="controls-card p-4">
+        <div className="flex flex-wrap gap-4 items-center justify-between">
+          <div className="relative flex-1 min-w-[200px] max-w-sm">
+            <Input className="pl-3" placeholder="Search by vehicle or service..." value={search} onChange={e => setSearch(e.target.value)} />
+          </div>
+          <div className="flex items-center gap-2">
+            <DataViewToggle value={view} onChange={setView} />
+            {perm.canCreate("maintenance") && <Button onClick={() => setShowModal(true)} className="gap-2"><Plus className="h-4 w-4" /> New Record</Button>}
+          </div>
         </div>
       </Card>
 
-      <Card className={view === "cards" ? "data-card-view" : ""}>
+      <Card className={view === "cards" ? "data-card-view maintenance-page-view" : ""}>
         <CardContent className="p-0">
           <Table>
             <TableHeader>

@@ -16,7 +16,7 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "../components/ui/select"
-import { Plus, MapPin, Play, CheckCircle2, XCircle, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Map as MapIcon, Maximize2 } from "lucide-react"
+import { Plus, MapPin, Play, CheckCircle2, XCircle, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Map as MapIcon, Maximize2, Search } from "lucide-react"
 import TripMap from "../components/ui/trip-map"
 import { useAuthStore } from "../store/authStore"
 import { usePermissions } from "../lib/permissions"
@@ -61,6 +61,7 @@ export default function Trips() {
   const [createError, setCreateError] = useState("")
   const [bestMatch, setBestMatch] = useState<BestMatchResult | null>(null)
   const [page, setPage] = useState(0)
+  const [search, setSearch] = useState("")
   const perPage = 10
   const qc = useQueryClient()
 
@@ -93,21 +94,40 @@ export default function Trips() {
     onSuccess: (data: BestMatchResult) => setBestMatch(data),
   })
 
-  const paginated = trips.slice(page * perPage, (page + 1) * perPage)
-  const totalPages = Math.ceil(trips.length / perPage)
+  const filteredTrips = trips.filter(trip => {
+    const query = search.toLowerCase()
+    return (
+      String(trip.id).toLowerCase().includes(query) ||
+      String(trip.source).toLowerCase().includes(query) ||
+      String(trip.destination).toLowerCase().includes(query) ||
+      String((trip.vehicle as any)?.name || "").toLowerCase().includes(query) ||
+      String((trip.driver as any)?.name || "").toLowerCase().includes(query)
+    )
+  })
+
+  const paginated = filteredTrips.slice(page * perPage, (page + 1) * perPage)
+  const totalPages = Math.ceil(filteredTrips.length / perPage)
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div><h1 className="text-2xl font-semibold tracking-tight">Trips</h1><p className="text-sm text-muted-foreground">Create, dispatch, and monitor transportation trips</p></div>
-        <div className="flex items-center gap-2"><DataViewToggle value={view} onChange={setView} />{perm.canCreate("trips") && (
-          <Button onClick={() => { setCreateError(""); setShowCreate(true) }} className="gap-2"><Plus className="h-4 w-4" /> New Trip</Button>
-        )}</div>
-      </div>
+      <Card className="controls-card p-4">
+        <div className="flex flex-wrap gap-4 items-center justify-between">
+          <div className="relative flex-1 min-w-[200px] max-w-sm">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input placeholder="Search trips by route, vehicle, driver..." value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} className="pl-9" />
+          </div>
+          <div className="flex items-center gap-2">
+            <DataViewToggle value={view} onChange={setView} />
+            {perm.canCreate("trips") && (
+              <Button onClick={() => { setCreateError(""); setShowCreate(true) }} className="gap-2"><Plus className="h-4 w-4" /> New Trip</Button>
+            )}
+          </div>
+        </div>
+      </Card>
 
       <StepIndicator current={trips.length > 0 ? trips[0].status : "Draft"} />
 
-      <Card className={view === "cards" ? "data-card-view" : ""}><CardContent className="p-0">
+      <Card className={view === "cards" ? "data-card-view trips-page-view" : ""}><CardContent className="p-0">
         <Table>
           <TableHeader>
             <TableRow><TableHead>Trip ID</TableHead><TableHead>Route</TableHead><TableHead>Vehicle</TableHead><TableHead>Driver</TableHead><TableHead>Cargo</TableHead><TableHead>Distance</TableHead><TableHead>CO₂</TableHead><TableHead>Status</TableHead><TableHead className="w-32">Actions</TableHead></TableRow>

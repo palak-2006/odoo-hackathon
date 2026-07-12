@@ -331,8 +331,15 @@ export async function createEmergencyAlert(input: {
   message: string;
   createdBy?: string;
 }) {
+  // A trip is the source of truth for the driver assigned to an SOS. Do not
+  // trust a display name supplied by the client when we can resolve the trip.
+  const trip = input.tripId ? await Trip.findById(input.tripId).populate("driverId") : null;
+  const assignedDriver = trip ? toObject((trip as any).driverId) : null;
+  const driverName = assignedDriver?.name || input.driverName;
+  const driverContactNumber = assignedDriver?.contactNumber;
+
   const alert = await EmergencyAlert.create({
-    driverName: input.driverName,
+    driverName,
     vehicleId: input.vehicleId,
     tripId: input.tripId,
     latitude: input.latitude,
@@ -344,13 +351,14 @@ export async function createEmergencyAlert(input: {
 
   await recordNotification({
     category: "SOS",
-    title: `Emergency SOS${input.driverName ? ` from ${input.driverName}` : ""}`,
+    title: `Emergency SOS${driverName ? ` from ${driverName}` : ""}`,
     message: input.message,
     severity: "critical",
     recipientRole: "ADMIN",
     metadata: {
       alertId: String(alert._id),
-      driverName: input.driverName,
+      driverName,
+      driverContactNumber,
       vehicleId: input.vehicleId,
       tripId: input.tripId,
       latitude: input.latitude,

@@ -84,62 +84,57 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-muted-foreground">Real-time fleet operations overview</p>
-        </div>
-        {perm.canCreate("trips") && (
-          <Button className="gap-2">
-            <MapPin className="h-4 w-4" /> New Trip
-          </Button>
-        )}
-      </div>
-
-      {/* Filters */}
-      <Card className="p-4">
-        <div className="flex flex-wrap gap-4">
-          <div className="flex items-center gap-2">
-            <Truck className="h-4 w-4 text-muted-foreground" />
-            <Select value={typeFilter} onValueChange={handleTypeChange}>
-              <SelectTrigger className="w-[140px]"><SelectValue placeholder="Vehicle Type" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Types</SelectItem>
-                <SelectItem value="Truck">Truck</SelectItem>
-                <SelectItem value="Van">Van</SelectItem>
-                <SelectItem value="Bus">Bus</SelectItem>
-                <SelectItem value="Mini Truck">Mini Truck</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          {perm.canView("fleet") && (
+      {/* Filters & Actions */}
+      <Card className="controls-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2">
-              <Wrench className="h-4 w-4 text-muted-foreground" />
-              <Select value={statusFilter} onValueChange={handleStatusChange}>
-                <SelectTrigger className="w-[140px]"><SelectValue placeholder="Status" /></SelectTrigger>
+              <Truck className="h-4 w-4 text-muted-foreground" />
+              <Select value={typeFilter} onValueChange={handleTypeChange}>
+                <SelectTrigger className="w-[140px]"><SelectValue placeholder="Vehicle Type" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="AVAILABLE">Available</SelectItem>
-                  <SelectItem value="ON_TRIP">On Trip</SelectItem>
-                  <SelectItem value="IN_SHOP">Maintenance</SelectItem>
-                  <SelectItem value="RETIRED">Retired</SelectItem>
+                  <SelectItem value="all">All Types</SelectItem>
+                  <SelectItem value="Truck">Truck</SelectItem>
+                  <SelectItem value="Van">Van</SelectItem>
+                  <SelectItem value="Bus">Bus</SelectItem>
+                  <SelectItem value="Mini Truck">Mini Truck</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-          )}
-          <div className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-muted-foreground" />
-            <Select value={regionFilter} onValueChange={handleRegionChange}>
-              <SelectTrigger className="w-[140px]"><SelectValue placeholder="Region" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Regions</SelectItem>
-                <SelectItem value="north">North</SelectItem>
-                <SelectItem value="south">South</SelectItem>
-                <SelectItem value="east">East</SelectItem>
-                <SelectItem value="west">West</SelectItem>
-              </SelectContent>
-            </Select>
+            {perm.canView("fleet") && (
+              <div className="flex items-center gap-2">
+                <Wrench className="h-4 w-4 text-muted-foreground" />
+                <Select value={statusFilter} onValueChange={handleStatusChange}>
+                  <SelectTrigger className="w-[140px]"><SelectValue placeholder="Status" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Status</SelectItem>
+                    <SelectItem value="AVAILABLE">Available</SelectItem>
+                    <SelectItem value="ON_TRIP">On Trip</SelectItem>
+                    <SelectItem value="IN_SHOP">Maintenance</SelectItem>
+                    <SelectItem value="RETIRED">Retired</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <div className="flex items-center gap-2">
+              <MapPin className="h-4 w-4 text-muted-foreground" />
+              <Select value={regionFilter} onValueChange={handleRegionChange}>
+                <SelectTrigger className="w-[140px]"><SelectValue placeholder="Region" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Regions</SelectItem>
+                  <SelectItem value="north">North</SelectItem>
+                  <SelectItem value="south">South</SelectItem>
+                  <SelectItem value="east">East</SelectItem>
+                  <SelectItem value="west">West</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
+          {perm.canCreate("trips") && (
+            <Button className="gap-2">
+              <MapPin className="h-4 w-4" /> New Trip
+            </Button>
+          )}
         </div>
       </Card>
 

@@ -114,29 +114,22 @@ export default function Documents() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Vehicle Documents</h1>
-          <p className="text-sm text-muted-foreground">Insurance, registration, pollution, and roadworthiness tracking</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <DataViewToggle value={view} onChange={setView} />
-          <Button className="gap-2" onClick={() => { setEditDoc(null); resetForm(); setShowDialog(true) }}>
-            <Plus className="h-4 w-4" /> Add Document
-          </Button>
-        </div>
-      </div>
-
-      <Card className="p-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 min-w-[240px]">
+      <Card className="controls-card p-4">
+        <div className="flex flex-wrap gap-4 items-center justify-between">
+          <div className="relative flex-1 min-w-[240px] max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input className="pl-9" placeholder="Search by vehicle, file, or document type..." value={search} onChange={e => setSearch(e.target.value)} />
+          </div>
+          <div className="flex items-center gap-2">
+            <DataViewToggle value={view} onChange={setView} />
+            <Button className="gap-2" onClick={() => { setEditDoc(null); resetForm(); setShowDialog(true) }}>
+              <Plus className="h-4 w-4" /> Add Document
+            </Button>
           </div>
         </div>
       </Card>
 
-      <Card className={view === "cards" ? "data-card-view" : ""}>
+      <Card className={view === "cards" ? "data-card-view documents-page-view" : ""}>
         <CardContent className="p-0">
           <Table>
             <TableHeader>
