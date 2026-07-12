@@ -60,4 +60,20 @@
   body {
     @apply bg-background text-foreground;
   }
+
+  /* A deliberate data-card layout for list pages, rather than a squeezed table. */
+  .data-card-view table,
+  .data-card-view tbody,
+  .data-card-view tr,
+  .data-card-view td {
+    display: block;
+  }
+  .data-card-view thead { @apply sr-only; }
+  .data-card-view tbody { @apply grid grid-cols-1 gap-4 p-4 md:grid-cols-2 2xl:grid-cols-3; }
+  .data-card-view tr { @apply relative overflow-hidden rounded-xl border bg-card p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md; }
+  .data-card-view tr::before { content: ""; @apply absolute inset-x-0 top-0 h-1 bg-primary/70; }
+  .data-card-view td { @apply border-0 px-0 py-2 text-sm; }
+  .data-card-view td:not(:first-child) { @apply border-t border-border/60; }
+  .data-card-view td:first-child { @apply pt-1 text-base font-semibold tracking-tight; }
+  .data-card-view td:last-child { @apply flex items-center justify-end border-b-0 pb-0; }
 }

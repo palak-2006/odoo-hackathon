@@ -19,6 +19,7 @@ import {
 import { Plus, Search, Truck, Pencil, Trash2 } from "lucide-react"
 import { useAuthStore } from "../store/authStore"
 import { usePermissions } from "../lib/permissions"
+import { DataView, DataViewToggle } from "../components/ui/data-view-toggle"
 
 const statusVariant = (s: string) => {
   const map: Record<string, "success" | "info" | "warning" | "destructive" | "slate"> = {
@@ -33,6 +34,7 @@ export default function Fleet() {
   const [search, setSearch] = useState("")
   const [typeFilter, setTypeFilter] = useState("all")
   const [statusFilter, setStatusFilter] = useState("all")
+  const [view, setView] = useState<DataView>("table")
   const [showDialog, setShowDialog] = useState(false)
   const [editVehicle, setEditVehicle] = useState<Vehicle | null>(null)
   const [form, setForm] = useState({ registrationNo: "", name: "", type: "", maxLoadCapacity: "", odometer: "", purchaseDate: "", acquisitionCost: "" })
@@ -83,11 +85,9 @@ export default function Fleet() {
           <h1 className="text-2xl font-semibold tracking-tight">Fleet</h1>
           <p className="text-sm text-muted-foreground">Vehicle registry and lifecycle management</p>
         </div>
-        {perm.canCreate("fleet") && (
-          <Button onClick={() => { setEditVehicle(null); resetForm(); setShowDialog(true) }} className="gap-2">
-            <Plus className="h-4 w-4" /> Add Vehicle
-          </Button>
-        )}
+        <div className="flex items-center gap-2"><DataViewToggle value={view} onChange={setView} />{perm.canCreate("fleet") && (
+          <Button onClick={() => { setEditVehicle(null); resetForm(); setShowDialog(true) }} className="gap-2"><Plus className="h-4 w-4" /> Add Vehicle</Button>
+        )}</div>
       </div>
 
       <Card className="p-4">
@@ -118,7 +118,7 @@ export default function Fleet() {
         </div>
       </Card>
 
-      <Card>
+      <Card className={view === "cards" ? "data-card-view" : ""}>
         <CardContent className="p-0">
           <Table>
             <TableHeader>

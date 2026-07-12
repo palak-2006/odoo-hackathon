@@ -12,6 +12,7 @@ import Maintenance from "./pages/Maintenance"
 import Expenses from "./pages/Expenses"
 import Reports from "./pages/Reports"
 import Settings from "./pages/Settings"
+import { canAccess } from "./lib/permissions"
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const user = useAuthStore(s => s.user)
@@ -19,6 +20,12 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   if (loading) return <div className="flex items-center justify-center h-screen"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>
   if (!user) return <Navigate to="/login" />
   return <Layout>{children}</Layout>
+}
+
+function ModuleRoute({ module, children }: { module: string; children: React.ReactNode }) {
+  const user = useAuthStore(s => s.user)
+  if (!user) return <Navigate to="/login" />
+  return canAccess(user.role, module, "view") ? <>{children}</> : <Navigate to="/" replace />
 }
 
 export default function App() {
@@ -34,13 +41,13 @@ export default function App() {
       <Route path="/login" element={user ? <Navigate to="/" /> : <Login />} />
       <Route path="/signup" element={user ? <Navigate to="/" /> : <Signup />} />
       <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-      <Route path="/fleet" element={<ProtectedRoute><Fleet /></ProtectedRoute>} />
-      <Route path="/drivers" element={<ProtectedRoute><Drivers /></ProtectedRoute>} />
-      <Route path="/trips" element={<ProtectedRoute><Trips /></ProtectedRoute>} />
-      <Route path="/maintenance" element={<ProtectedRoute><Maintenance /></ProtectedRoute>} />
-      <Route path="/expenses" element={<ProtectedRoute><Expenses /></ProtectedRoute>} />
-      <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
-      <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+      <Route path="/fleet" element={<ProtectedRoute><ModuleRoute module="fleet"><Fleet /></ModuleRoute></ProtectedRoute>} />
+      <Route path="/drivers" element={<ProtectedRoute><ModuleRoute module="drivers"><Drivers /></ModuleRoute></ProtectedRoute>} />
+      <Route path="/trips" element={<ProtectedRoute><ModuleRoute module="trips"><Trips /></ModuleRoute></ProtectedRoute>} />
+      <Route path="/maintenance" element={<ProtectedRoute><ModuleRoute module="maintenance"><Maintenance /></ModuleRoute></ProtectedRoute>} />
+      <Route path="/expenses" element={<ProtectedRoute><ModuleRoute module="expenses"><Expenses /></ModuleRoute></ProtectedRoute>} />
+      <Route path="/reports" element={<ProtectedRoute><ModuleRoute module="reports"><Reports /></ModuleRoute></ProtectedRoute>} />
+      <Route path="/settings" element={<ProtectedRoute><ModuleRoute module="settings"><Settings /></ModuleRoute></ProtectedRoute>} />
       <Route path="*" element={<Navigate to="/" />} />
     </Routes>
   )

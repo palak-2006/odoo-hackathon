@@ -16,6 +16,7 @@ import {
 import { Plus, Search, Pencil, Trash2, Shield, Phone, Calendar } from "lucide-react"
 import { useAuthStore } from "../store/authStore"
 import { usePermissions } from "../lib/permissions"
+import { DataView, DataViewToggle } from "../components/ui/data-view-toggle"
 
 const statusVariant = (s: string) => ({
   AVAILABLE: "success" as const, ON_TRIP: "info" as const, OFF_DUTY: "slate" as const, SUSPENDED: "destructive" as const,
@@ -23,6 +24,7 @@ const statusVariant = (s: string) => ({
 
 export default function Drivers() {
   const [search, setSearch] = useState("")
+  const [view, setView] = useState<DataView>("table")
   const [showModal, setShowModal] = useState(false)
   const [edit, setEdit] = useState<Driver | null>(null)
   const [form, setForm] = useState({ name: "", licenseNumber: "", licenseCategory: "", licenseExpiry: "", contactNumber: "", emergencyContact: "", safetyScore: "100", tripCompletionRate: "100" })
@@ -60,9 +62,9 @@ export default function Drivers() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div><h1 className="text-2xl font-semibold tracking-tight">Drivers</h1><p className="text-sm text-muted-foreground">Driver profiles, licenses, and safety compliance</p></div>
-        {perm.canCreate("drivers") && (
+        <div className="flex items-center gap-2"><DataViewToggle value={view} onChange={setView} />{perm.canCreate("drivers") && (
           <Button onClick={() => { setEdit(null); resetForm(); setShowModal(true) }} className="gap-2"><Plus className="h-4 w-4" /> Add Driver</Button>
-        )}
+        )}</div>
       </div>
 
       <Card className="p-4">
@@ -72,7 +74,7 @@ export default function Drivers() {
         </div>
       </Card>
 
-      <Card><CardContent className="p-0">
+      <Card className={view === "cards" ? "data-card-view" : ""}><CardContent className="p-0">
         <Table>
           <TableHeader>
             <TableRow><TableHead>Name</TableHead><TableHead>License No</TableHead><TableHead>Category</TableHead><TableHead>Expiry</TableHead><TableHead>Safety</TableHead><TableHead>Trip Completion</TableHead><TableHead>Contact</TableHead><TableHead>Emergency Contact</TableHead><TableHead>Status</TableHead><TableHead className="w-20">Actions</TableHead></TableRow>

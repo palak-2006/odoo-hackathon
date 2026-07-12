@@ -12,6 +12,7 @@ import {
 } from "../components/ui/select"
 import { Shield, Users, Building2, Bell, Palette } from "lucide-react"
 import { useState } from "react"
+import { useTheme } from "../context/ThemeContext"
 
 const tabs = ["General", "User Management", "Roles & Permissions", "Notifications", "Appearance"]
 
@@ -24,12 +25,11 @@ const roleColor = (role: string) => {
 
 const permMatrix: Record<string, string[]> = {
   Dashboard: ["Full", "Full", "Full", "Full"],
-  Fleet: ["Full", "View", "View", "View"],
-  Drivers: ["Full", "View", "Full", "No"],
-  Trips: ["Full", "Full", "View", "No"],
-  Maintenance: ["Full", "View", "View", "View"],
-  "Fuel & Expenses": ["View", "View", "No", "Full"],
-  Reports: ["View", "View", "View", "Full"],
+  Fleet: ["Full", "View", "No", "View"],
+  Drivers: ["Full", "No", "Full", "No"],
+  Trips: ["No", "Full", "View", "No"],
+  "Fuel & Expenses": ["No", "No", "No", "Full"],
+  Reports: ["View", "No", "No", "Full"],
   Settings: ["No", "No", "No", "No"],
 }
 
@@ -39,6 +39,7 @@ const permVariant = (p: string) =>
 export default function Settings() {
   const user = useAuthStore(s => s.user)
   const [activeTab, setActiveTab] = useState("General")
+  const { theme, setTheme } = useTheme()
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -176,7 +177,7 @@ export default function Settings() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between"><span className="text-sm font-medium">Theme</span>
-              <Select defaultValue="light">
+              <Select value={theme} onValueChange={value => setTheme(value as "light" | "dark" | "system")}>
                 <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="light">Light</SelectItem><SelectItem value="dark">Dark</SelectItem><SelectItem value="system">System</SelectItem></SelectContent>
               </Select>

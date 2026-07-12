@@ -15,11 +15,11 @@ export async function getById(req: AuthRequest, res: Response) {
 
 export async function create(req: AuthRequest, res: Response) {
   try {
-    const { registrationNo, name, type, maxLoadCapacity, odometer, acquisitionCost } = req.body;
+    const { registrationNo, name, type, maxLoadCapacity, odometer, acquisitionCost, purchaseDate } = req.body;
     const exists = await Vehicle.findOne({ registrationNo });
     if (exists) return res.status(400).json({ error: "Registration number already exists" });
 
-    const vehicle = await Vehicle.create({ registrationNo, name, type, maxLoadCapacity: Number(maxLoadCapacity), odometer: Number(odometer || 0), acquisitionCost: Number(acquisitionCost || 0) });
+    const vehicle = await Vehicle.create({ registrationNo, name, type, maxLoadCapacity: Number(maxLoadCapacity), odometer: Number(odometer || 0), acquisitionCost: Number(acquisitionCost || 0), purchaseDate: purchaseDate ? new Date(purchaseDate) : undefined });
     res.status(201).json(vehicle);
   } catch { res.status(500).json({ error: "Failed to create vehicle" }); }
 }

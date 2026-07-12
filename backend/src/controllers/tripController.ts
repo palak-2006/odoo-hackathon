@@ -5,15 +5,25 @@ import Driver from "../models/Driver";
 import { AuthRequest } from "../types";
 import { calcCO2 } from "../utils";
 
+function presentTrip(trip: any) {
+  const value = trip.toObject ? trip.toObject() : trip;
+  return {
+    ...value,
+    id: String(value._id || value.id),
+    vehicle: value.vehicleId,
+    driver: value.driverId,
+  };
+}
+
 export async function getAll(req: AuthRequest, res: Response) {
   const trips = await Trip.find().populate("vehicleId driverId").sort({ createdAt: -1 });
-  res.json(trips);
+  res.json(trips.map(presentTrip));
 }
 
 export async function getById(req: AuthRequest, res: Response) {
   const trip = await Trip.findById(req.params.id).populate("vehicleId driverId");
   if (!trip) return res.status(404).json({ error: "Trip not found" });
-  res.json(trip);
+  res.json(presentTrip(trip));
 }
 
 export async function create(req: AuthRequest, res: Response) {
@@ -31,7 +41,7 @@ export async function create(req: AuthRequest, res: Response) {
     if (new Date(driver.licenseExpiry) < new Date()) return res.status(400).json({ error: "Driver license has expired" });
 
     const trip = await Trip.create({ vehicleId, driverId, userId: req.user!.userId, source, destination, cargoWeight: Number(cargoWeight), plannedDistance: Number(plannedDistance) });
-    res.status(201).json(trip);
+    res.status(201).json(presentTrip(trip));
   } catch { res.status(500).json({ error: "Failed to create trip" }); }
 }
 
@@ -45,7 +55,7 @@ export async function dispatch(req: AuthRequest, res: Response) {
     await Vehicle.findByIdAndUpdate(trip.vehicleId, { status: "ON_TRIP" });
     await Driver.findByIdAndUpdate(trip.driverId, { status: "ON_TRIP" });
 
-    res.json(await Trip.findById(req.params.id).populate("vehicleId driverId"));
+    res.json(presentTrip(await Trip.findById(req.params.id).populate("vehicleId driverId")));
   } catch { res.status(500).json({ error: "Failed to dispatch trip" }); }
 }
 
@@ -62,7 +72,7 @@ export async function complete(req: AuthRequest, res: Response) {
     await Vehicle.findByIdAndUpdate(trip.vehicleId, { status: "AVAILABLE", odometer: Number(odometerEnd) });
     await Driver.findByIdAndUpdate(trip.driverId, { status: "AVAILABLE" });
 
-    res.json(await Trip.findById(req.params.id).populate("vehicleId driverId"));
+    res.json(presentTrip(await Trip.findById(req.params.id).populate("vehicleId driverId")));
   } catch { res.status(500).json({ error: "Failed to complete trip" }); }
 }
 
@@ -76,6 +86,6 @@ export async function cancelTrip(req: AuthRequest, res: Response) {
     await Vehicle.findByIdAndUpdate(trip.vehicleId, { status: "AVAILABLE" });
     await Driver.findByIdAndUpdate(trip.driverId, { status: "AVAILABLE" });
 
-    res.json(await Trip.findById(req.params.id).populate("vehicleId driverId"));
+    res.json(presentTrip(await Trip.findById(req.params.id).populate("vehicleId driverId")));
   } catch { res.status(500).json({ error: "Failed to cancel trip" }); }
 }

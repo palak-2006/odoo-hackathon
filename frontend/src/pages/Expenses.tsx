@@ -17,11 +17,13 @@ import {
 import { Plus, Fuel, Receipt } from "lucide-react"
 import { useAuthStore } from "../store/authStore"
 import { usePermissions } from "../lib/permissions"
+import { DataView, DataViewToggle } from "../components/ui/data-view-toggle"
 
 export default function Expenses() {
   const user = useAuthStore(s => s.user)
   const perm = usePermissions(user?.role)
   const [tab, setTab] = useState<"fuel" | "expense">("fuel")
+  const [view, setView] = useState<DataView>("table")
   const [showFuel, setShowFuel] = useState(false)
   const [showExpense, setShowExpense] = useState(false)
   const [fuelForm, setFuelForm] = useState({ vehicleId: "", liters: "", cost: "", date: "" })
@@ -45,7 +47,8 @@ export default function Expenses() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div><h1 className="text-2xl font-semibold tracking-tight">Fuel & Expenses</h1><p className="text-sm text-muted-foreground">Track operational costs per vehicle and trip</p></div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
+          <DataViewToggle value={view} onChange={setView} />
           {perm.canCreate("expenses") && <Button onClick={() => setShowFuel(true)} className="gap-2"><Fuel className="h-4 w-4" /> Log Fuel</Button>}
           {perm.canCreate("expenses") && <Button onClick={() => setShowExpense(true)} variant="outline" className="gap-2"><Receipt className="h-4 w-4" /> Add Expense</Button>}
         </div>
@@ -56,7 +59,7 @@ export default function Expenses() {
         <button onClick={() => setTab("expense")} className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${tab === "expense" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>Other Expenses</button>
       </div>
 
-      <Card>
+      <Card className={view === "cards" ? "data-card-view" : ""}>
         <CardContent className="p-0">
           <Table>
             <TableHeader>

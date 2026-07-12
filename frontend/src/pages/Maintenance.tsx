@@ -19,11 +19,13 @@ import {
 import { Plus, Wrench } from "lucide-react"
 import { useAuthStore } from "../store/authStore"
 import { usePermissions } from "../lib/permissions"
+import { DataView, DataViewToggle } from "../components/ui/data-view-toggle"
 
 export default function Maintenance() {
   const user = useAuthStore(s => s.user)
   const perm = usePermissions(user?.role)
   const [showModal, setShowModal] = useState(false)
+  const [view, setView] = useState<DataView>("table")
   const [form, setForm] = useState({ vehicleId: "", description: "", cost: "" })
   const qc = useQueryClient()
 
@@ -55,12 +57,12 @@ export default function Maintenance() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div><h1 className="text-2xl font-semibold tracking-tight">Maintenance</h1><p className="text-sm text-muted-foreground">Track repairs, servicing, and vehicle downtime</p></div>
-        {perm.canCreate("maintenance") && (
+        <div className="flex items-center gap-2"><DataViewToggle value={view} onChange={setView} />{perm.canCreate("maintenance") && (
           <Button onClick={() => setShowModal(true)} className="gap-2"><Plus className="h-4 w-4" /> New Record</Button>
-        )}
+        )}</div>
       </div>
 
-      <Card><CardContent className="p-0">
+      <Card className={view === "cards" ? "data-card-view" : ""}><CardContent className="p-0">
         <Table>
           <TableHeader>
             <TableRow><TableHead>Vehicle</TableHead><TableHead>Service Type</TableHead><TableHead>Cost</TableHead><TableHead>Date</TableHead><TableHead>Status</TableHead><TableHead className="w-24">Actions</TableHead></TableRow>
