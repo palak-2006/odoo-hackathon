@@ -2,9 +2,18 @@ import { Response } from "express";
 import FuelLog from "../models/FuelLog";
 import { AuthRequest } from "../types";
 
+function presentFuelLog(log: any) {
+  const value = log.toObject ? log.toObject() : log;
+  return {
+    ...value,
+    id: String(value._id || value.id),
+    vehicle: value.vehicleId,
+  };
+}
+
 export async function getAll(req: AuthRequest, res: Response) {
   const logs = await FuelLog.find().populate("vehicleId").sort({ date: -1 });
-  res.json(logs);
+  res.json(logs.map(presentFuelLog));
 }
 
 export async function create(req: AuthRequest, res: Response) {

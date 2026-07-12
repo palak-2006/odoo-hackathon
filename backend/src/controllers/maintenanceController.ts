@@ -3,9 +3,18 @@ import MaintenanceLog from "../models/MaintenanceLog";
 import Vehicle from "../models/Vehicle";
 import { AuthRequest } from "../types";
 
+function presentMaintenanceLog(log: any) {
+  const value = log.toObject ? log.toObject() : log;
+  return {
+    ...value,
+    id: String(value._id || value.id),
+    vehicle: value.vehicleId,
+  };
+}
+
 export async function getAll(req: AuthRequest, res: Response) {
   const logs = await MaintenanceLog.find().populate("vehicleId").sort({ createdAt: -1 });
-  res.json(logs);
+  res.json(logs.map(presentMaintenanceLog));
 }
 
 export async function create(req: AuthRequest, res: Response) {
@@ -16,7 +25,7 @@ export async function create(req: AuthRequest, res: Response) {
 
     const log = await MaintenanceLog.create({ vehicleId, userId: req.user!.userId, description, cost: Number(cost || 0) });
     await Vehicle.findByIdAndUpdate(vehicleId, { status: "IN_SHOP" });
-    res.status(201).json(log);
+    res.status(201).json(presentMaintenanceLog(await MaintenanceLog.findById(log._id).populate("vehicleId")));
   } catch { res.status(500).json({ error: "Failed to create maintenance log" }); }
 }
 
@@ -30,6 +39,6 @@ export async function closeMaintenance(req: AuthRequest, res: Response) {
     if (vehicle && vehicle.status !== "RETIRED") {
       await Vehicle.findByIdAndUpdate(log.vehicleId, { status: "AVAILABLE" });
     }
-    res.json({ message: "Maintenance closed" });
+    res.json(presentMaintenanceLog(await MaintenanceLog.findById(req.params.id).populate("vehicleId")));
   } catch { res.status(500).json({ error: "Failed to close maintenance" }); }
 }
