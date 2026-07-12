@@ -3,7 +3,7 @@ import api from "../lib/api";
 import { User } from "../types";
 
 interface AuthContextType {
-  user: User | null; token: string | null; login: (email: string, password: string) => Promise<void>;
+  user: User | null; token: string | null; login: (email: string, password: string, role?: string) => Promise<void>;
   signup: (email: string, password: string, name: string) => Promise<void>; logout: () => void; loading: boolean;
 }
 
@@ -20,8 +20,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } else setLoading(false);
   }, [token]);
 
-  const login = async (email: string, password: string) => {
-    const { data } = await api.post("/auth/login", { email, password });
+  const login = async (email: string, password: string, role?: string) => {
+    const { data } = await api.post("/auth/login", { email, password, role });
     localStorage.setItem("token", data.token); setToken(data.token); setUser(data.user);
   };
 

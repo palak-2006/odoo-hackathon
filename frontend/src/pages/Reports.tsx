@@ -8,10 +8,14 @@ import {
 } from "recharts"
 import { Download, TrendingUp, Gauge, DollarSign, PieChart as PieIcon } from "lucide-react"
 import { CarbonReport, OperationalCost } from "../types"
+import { useAuthStore } from "../store/authStore"
+import { usePermissions } from "../lib/permissions"
 
 const COLORS = ["#3B82F6", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#EC4899"]
 
 export default function Reports() {
+  const user = useAuthStore(s => s.user)
+  const perm = usePermissions(user?.role)
   const { data: carbon } = useQuery<CarbonReport>({ queryKey: ["carbon"], queryFn: () => api.get("/reports/carbon").then(r => r.data) })
   const { data: costs = [] } = useQuery<OperationalCost[]>({ queryKey: ["opcost"], queryFn: () => api.get("/reports/operational-cost").then(r => r.data) })
   const { data: efficiency } = useQuery({ queryKey: ["efficiency"], queryFn: () => api.get("/reports/fuel-efficiency").then(r => r.data) })
@@ -31,11 +35,16 @@ export default function Reports() {
     { name: "In Shop", value: kpi.inShopVehicles }, { name: "Other", value: Math.max(0, kpi.totalVehicles - kpi.activeVehicles - kpi.availableVehicles - kpi.inShopVehicles) },
   ].filter(d => d.value > 0) : []
 
+  const topByCost = [...costs].sort((a, b) => b.totalCost - a.totalCost).slice(0, 3)
+  const topByROI = [...costs].sort((a, b) => b.roi - a.roi).slice(0, 3)
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div><h1 className="text-2xl font-semibold tracking-tight">Reports & Analytics</h1><p className="text-sm text-muted-foreground">Operational insights and performance metrics</p></div>
-        <Button onClick={handleCSV} variant="outline" className="gap-2"><Download className="h-4 w-4" /> Export CSV</Button>
+        {perm.canCreate("reports") && (
+          <Button onClick={handleCSV} variant="outline" className="gap-2"><Download className="h-4 w-4" /> Export CSV</Button>
+        )}
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -83,6 +92,38 @@ export default function Reports() {
           ) : <p className="text-muted-foreground text-sm">Complete trips with fuel data to see carbon impact.</p>}
         </CardContent>
       </Card>
+
+      {costs.length > 0 && (
+        <Card>
+          <CardHeader><CardTitle className="text-base">Vehicle Rankings</CardTitle></CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <h4 className="text-sm font-semibold text-muted-foreground mb-3">Most Expensive Vehicles</h4>
+                <ol className="space-y-2">
+                  {topByCost.map((v, i) => (
+                    <li key={v.vehicleId} className="flex items-center justify-between text-sm">
+                      <span><span className="font-medium">{i + 1}.</span> {v.name} <span className="text-muted-foreground">({v.registrationNo})</span></span>
+                      <span className="font-semibold">${v.totalCost.toLocaleString()}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <div>
+                <h4 className="text-sm font-semibold text-muted-foreground mb-3">Highest ROI</h4>
+                <ol className="space-y-2">
+                  {topByROI.map((v, i) => (
+                    <li key={v.vehicleId} className="flex items-center justify-between text-sm">
+                      <span><span className="font-medium">{i + 1}.</span> {v.name} <span className="text-muted-foreground">({v.registrationNo})</span></span>
+                      <span className="font-semibold">{v.roi}%</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   )
 }

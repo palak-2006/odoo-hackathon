@@ -1,4 +1,4 @@
-import { useAuth } from "../../context/AuthContext"
+import { useAuthStore } from "../../store/authStore"
 import { useTheme } from "../../context/ThemeContext"
 import { Avatar, AvatarFallback } from "../ui/avatar"
 import { Button } from "../ui/button"
@@ -11,7 +11,8 @@ import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 
 export default function Navbar() {
-  const { user, logout } = useAuth()
+  const user = useAuthStore(s => s.user)
+  const logout = useAuthStore(s => s.logout)
   const { dark, toggle } = useTheme()
   const [search, setSearch] = useState("")
   const navigate = useNavigate()
