@@ -1,20 +1,14 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import api from "../lib/api"
 import { Vehicle } from "../types"
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
+import { Card, CardContent } from "../components/ui/card"
 import { Button } from "../components/ui/button"
 import { Input } from "../components/ui/input"
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "../components/ui/table"
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
-} from "../components/ui/dialog"
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "../components/ui/select"
-import { Plus, Fuel, Receipt } from "lucide-react"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/table"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "../components/ui/dialog"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select"
+import { Plus, Fuel, Receipt, Search } from "lucide-react"
 import { useAuthStore } from "../store/authStore"
 import { usePermissions } from "../lib/permissions"
 import { DataView, DataViewToggle } from "../components/ui/data-view-toggle"
@@ -23,6 +17,7 @@ export default function Expenses() {
   const user = useAuthStore(s => s.user)
   const perm = usePermissions(user?.role)
   const [tab, setTab] = useState<"fuel" | "expense">("fuel")
+  const [search, setSearch] = useState("")
   const [view, setView] = useState<DataView>("table")
   const [showFuel, setShowFuel] = useState(false)
   const [showExpense, setShowExpense] = useState(false)
@@ -43,10 +38,25 @@ export default function Expenses() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["expenses"] }); setShowExpense(false); setExpForm({ vehicleId: "", type: "", description: "", amount: "", date: "" }) },
   })
 
+  const rows = useMemo(() => {
+    const items = tab === "fuel" ? fuelLogs : expenses
+    const query = search.trim().toLowerCase()
+    if (!query) return items
+    return items.filter((item: any) => [
+      item.vehicle?.name || "",
+      item.vehicle?.registrationNo || "",
+      item.type || "",
+      item.description || "",
+    ].some(value => String(value).toLowerCase().includes(query)))
+  }, [tab, search, fuelLogs, expenses])
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div><h1 className="text-2xl font-semibold tracking-tight">Fuel & Expenses</h1><p className="text-sm text-muted-foreground">Track operational costs per vehicle and trip</p></div>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Fuel & Expenses</h1>
+          <p className="text-sm text-muted-foreground">Track operational costs per vehicle and trip</p>
+        </div>
         <div className="flex gap-2 items-center">
           <DataViewToggle value={view} onChange={setView} />
           {perm.canCreate("expenses") && <Button onClick={() => setShowFuel(true)} className="gap-2"><Fuel className="h-4 w-4" /> Log Fuel</Button>}
@@ -59,6 +69,13 @@ export default function Expenses() {
         <button onClick={() => setTab("expense")} className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${tab === "expense" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>Other Expenses</button>
       </div>
 
+      <Card className="p-4">
+        <div className="relative max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input className="pl-9" placeholder="Search by vehicle, type, or description..." value={search} onChange={e => setSearch(e.target.value)} />
+        </div>
+      </Card>
+
       <Card className={view === "cards" ? "data-card-view" : ""}>
         <CardContent className="p-0">
           <Table>
@@ -68,12 +85,12 @@ export default function Expenses() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(tab === "fuel" ? fuelLogs : expenses).length === 0 ? (
+              {rows.length === 0 ? (
                 <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No records found.</TableCell></TableRow>
-              ) : (tab === "fuel" ? fuelLogs : expenses).map((item: any, i: number) => (
+              ) : rows.map((item: any, i: number) => (
                 <TableRow key={i}>
                   {tab === "fuel" ? (
-                    <><TableCell className="font-medium">{item.vehicle?.name || "—"}</TableCell><TableCell>{item.liters} L</TableCell><TableCell>${item.cost}</TableCell><TableCell>{new Date(item.date).toLocaleDateString()}</TableCell></>
+                    <><TableCell className="font-medium">{item.vehicle?.name || "—"}<div className="text-xs text-muted-foreground">{item.vehicle?.registrationNo || ""}</div></TableCell><TableCell>{item.liters} L</TableCell><TableCell>${item.cost}</TableCell><TableCell>{new Date(item.date).toLocaleDateString()}</TableCell></>
                   ) : (
                     <><TableCell className="font-medium">{item.vehicle?.name || "—"}</TableCell><TableCell>{item.type}</TableCell><TableCell>{item.description || "—"}</TableCell><TableCell>${item.amount}</TableCell><TableCell>{new Date(item.date).toLocaleDateString()}</TableCell></>
                   )}

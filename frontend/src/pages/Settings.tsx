@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { useAuthStore } from "../store/authStore"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card"
 import { Input } from "../components/ui/input"
@@ -11,7 +12,6 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "../components/ui/select"
 import { Shield, Users, Building2, Bell, Palette } from "lucide-react"
-import { useState } from "react"
 import { useTheme } from "../context/ThemeContext"
 
 const tabs = ["General", "User Management", "Roles & Permissions", "Notifications", "Appearance"]
@@ -31,7 +31,8 @@ const permMatrix: Record<string, string[]> = {
   Maintenance: ["Full", "View", "View", "View", "Full"],
   "Fuel & Expenses": ["View", "View", "No", "Full", "Full"],
   Reports: ["View", "View", "View", "Full", "Full"],
-  Settings: ["No", "No", "No", "No", "Full"],
+  Documents: ["Full", "Full", "Full", "Full", "Full"],
+  Settings: ["View", "View", "View", "View", "View"],
 }
 
 const permVariant = (p: string) =>
@@ -41,12 +42,16 @@ export default function Settings() {
   const user = useAuthStore(s => s.user)
   const [activeTab, setActiveTab] = useState("General")
   const { theme, setTheme } = useTheme()
+  const readOnly = true
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-        <p className="text-sm text-muted-foreground">Manage system configuration and user permissions</p>
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+          <p className="text-sm text-muted-foreground">View system configuration and personal appearance preferences</p>
+        </div>
+        <Badge variant="info">View only</Badge>
       </div>
 
       <div className="flex gap-2 flex-wrap border-b pb-px">
@@ -65,22 +70,21 @@ export default function Settings() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Building2 className="h-4 w-4" /> Company Settings</CardTitle>
-            <CardDescription>Configure your organization details</CardDescription>
+            <CardDescription>Organization details are visible here, but editing is disabled for this demo.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2"><label className="text-sm font-medium">Depot Name</label><Input placeholder="Your Company" defaultValue="TransitOps HQ" /></div>
+              <div className="space-y-2"><label className="text-sm font-medium">Depot Name</label><Input placeholder="Your Company" defaultValue="TransitOps HQ" disabled={readOnly} /></div>
               <div className="space-y-2"><label className="text-sm font-medium">Currency</label>
-                <Select defaultValue="USD"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="USD">USD ($)</SelectItem><SelectItem value="EUR">EUR (€)</SelectItem><SelectItem value="INR">INR (₹)</SelectItem></SelectContent></Select>
+                <Select defaultValue="USD" disabled={readOnly}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="USD">USD ($)</SelectItem><SelectItem value="EUR">EUR</SelectItem><SelectItem value="INR">INR</SelectItem></SelectContent></Select>
               </div>
               <div className="space-y-2"><label className="text-sm font-medium">Distance Unit</label>
-                <Select defaultValue="km"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="km">Kilometers</SelectItem><SelectItem value="mi">Miles</SelectItem></SelectContent></Select>
+                <Select defaultValue="km" disabled={readOnly}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="km">Kilometers</SelectItem><SelectItem value="mi">Miles</SelectItem></SelectContent></Select>
               </div>
               <div className="space-y-2"><label className="text-sm font-medium">Time Zone</label>
-                <Select defaultValue="utc"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="utc">UTC</SelectItem><SelectItem value="est">EST</SelectItem><SelectItem value="pst">PST</SelectItem></SelectContent></Select>
+                <Select defaultValue="utc" disabled={readOnly}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="utc">UTC</SelectItem><SelectItem value="est">EST</SelectItem><SelectItem value="pst">PST</SelectItem></SelectContent></Select>
               </div>
             </div>
-            <Button className="mt-2">Save Changes</Button>
           </CardContent>
         </Card>
       )}
@@ -89,7 +93,7 @@ export default function Settings() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Users className="h-4 w-4" /> Users</CardTitle>
-            <CardDescription>Manage user accounts and their roles</CardDescription>
+            <CardDescription>Current user details are shown here without edit actions.</CardDescription>
           </CardHeader>
           <CardContent className="p-0">
             <Table>
@@ -113,7 +117,7 @@ export default function Settings() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Shield className="h-4 w-4" /> Permission Matrix</CardTitle>
-            <CardDescription>Role-based access control configuration</CardDescription>
+            <CardDescription>Role-based access control configuration is displayed read only.</CardDescription>
           </CardHeader>
           <CardContent className="p-0 overflow-x-auto">
             <Table>
@@ -148,13 +152,13 @@ export default function Settings() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Bell className="h-4 w-4" /> Notification Preferences</CardTitle>
-            <CardDescription>Configure what alerts you receive</CardDescription>
+            <CardDescription>Preferences are visible, but editing is disabled.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {["License Expiry Reminders", "Maintenance Due Alerts", "Trip Completion Reports", "Safety Score Changes"].map(item => (
               <div key={item} className="flex items-center justify-between py-2">
                 <span className="text-sm">{item}</span>
-                <Select defaultValue="email">
+                <Select defaultValue="email" disabled={readOnly}>
                   <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="email">Email</SelectItem>
@@ -165,7 +169,6 @@ export default function Settings() {
                 </Select>
               </div>
             ))}
-            <Button className="mt-2">Save Preferences</Button>
           </CardContent>
         </Card>
       )}
@@ -174,18 +177,20 @@ export default function Settings() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Palette className="h-4 w-4" /> Appearance</CardTitle>
-            <CardDescription>Customize the dashboard look and feel</CardDescription>
+            <CardDescription>Theme remains configurable so the UI stays usable for everyone.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex items-center justify-between"><span className="text-sm font-medium">Theme</span>
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium">Theme</span>
               <Select value={theme} onValueChange={value => setTheme(value as "light" | "dark" | "system")}>
                 <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="light">Light</SelectItem><SelectItem value="dark">Dark</SelectItem><SelectItem value="system">System</SelectItem></SelectContent>
               </Select>
             </div>
             <Separator />
-            <div className="flex items-center justify-between"><span className="text-sm font-medium">Compact Mode</span>
-              <Select defaultValue="off">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium">Compact Mode</span>
+              <Select defaultValue="off" disabled={readOnly}>
                 <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="on">On</SelectItem><SelectItem value="off">Off</SelectItem></SelectContent>
               </Select>

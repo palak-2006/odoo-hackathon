@@ -3,7 +3,7 @@ import { cn } from "../../lib/utils"
 import { useAuthStore } from "../../store/authStore"
 import { canAccess } from "../../lib/permissions"
 import {
-  LayoutDashboard, Truck, Users, MapPin, Wrench, Fuel, BarChart3, Settings,
+  LayoutDashboard, Truck, Users, MapPin, Wrench, Fuel, BarChart3, Settings, FileText,
 } from "lucide-react"
 
 const navItems = [
@@ -14,6 +14,7 @@ const navItems = [
   { to: "/maintenance", label: "Maintenance", icon: Wrench, module: "maintenance" },
   { to: "/expenses", label: "Fuel & Expenses", icon: Fuel, module: "expenses" },
   { to: "/reports", label: "Analytics", icon: BarChart3, module: "reports" },
+  { to: "/documents", label: "Vehicle Documents", icon: FileText, module: "documents" },
   { to: "/settings", label: "Settings", icon: Settings, module: "settings" },
 ]
 

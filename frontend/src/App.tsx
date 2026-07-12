@@ -13,6 +13,7 @@ import Expenses from "./pages/Expenses"
 import Reports from "./pages/Reports"
 import Settings from "./pages/Settings"
 import LiveMap from "./pages/LiveMap"
+import Documents from "./pages/Documents"
 import { canAccess } from "./lib/permissions"
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -55,6 +56,7 @@ export default function App() {
       <Route path="/maintenance" element={<ProtectedRoute><ModuleRoute module="maintenance"><Maintenance /></ModuleRoute></ProtectedRoute>} />
       <Route path="/expenses" element={<ProtectedRoute><ModuleRoute module="expenses"><Expenses /></ModuleRoute></ProtectedRoute>} />
       <Route path="/reports" element={<ProtectedRoute><ModuleRoute module="reports"><Reports /></ModuleRoute></ProtectedRoute>} />
+      <Route path="/documents" element={<ProtectedRoute><ModuleRoute module="documents"><Documents /></ModuleRoute></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><ModuleRoute module="settings"><Settings /></ModuleRoute></ProtectedRoute>} />
       <Route path="/map" element={<BareProtectedRoute><LiveMap /></BareProtectedRoute>} />
       <Route path="*" element={<Navigate to="/" />} />

@@ -12,12 +12,14 @@ import {
 import { Skeleton } from "../components/ui/skeleton"
 import {
   Truck, CheckCircle2, Wrench, MapPin, Clock, Users, Gauge, ArrowUpRight, ChevronLeft, ChevronRight,
+  ShieldAlert,
 } from "lucide-react"
 import { useState } from "react"
-import { DashboardKPI, Trip } from "../types"
+import { DashboardKPI, Trip, NotificationItem, Vehicle } from "../types"
 import { useNavigate } from "react-router-dom"
 import { useAuthStore } from "../store/authStore"
 import { usePermissions } from "../lib/permissions"
+import { useMutation } from "@tanstack/react-query"
 
 const statusVariant = (status: string) => {
   const map: Record<string, "success" | "info" | "warning" | "default" | "secondary" | "destructive" | "slate"> = {
@@ -62,9 +64,19 @@ export default function Dashboard() {
   const { data: trips = [], isLoading: tripsLoading } = useQuery<Trip[]>({
     queryKey: ["dashboard-trips"], queryFn: () => api.get("/reports/dashboard-trips").then(r => r.data),
   })
+  const { data: vehicleHealth = [] } = useQuery<(Vehicle & { healthScore?: number; healthLabel?: string })[]>({
+    queryKey: ["vehicle-health"], queryFn: () => api.get("/intelligence/vehicle-health").then(r => r.data),
+  })
+  const { data: alerts = [] } = useQuery<NotificationItem[]>({
+    queryKey: ["notifications"], queryFn: () => api.get("/intelligence/notifications?limit=4").then(r => r.data),
+  })
+  const sosMutation = useMutation({
+    mutationFn: (payload: any) => api.post("/intelligence/sos", payload),
+  })
 
   const totalPages = Math.ceil(trips.length / PAGE_SIZE)
   const pagedTrips = trips.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
+  const avgHealth = vehicleHealth.length ? Math.round(vehicleHealth.reduce((sum, vehicle) => sum + (vehicle.healthScore || 0), 0) / vehicleHealth.length) : 0
 
   const handleTypeChange = (value: string) => { setTypeFilter(value); setPage(0) }
   const handleStatusChange = (value: string) => { setStatusFilter(value); setPage(0) }
@@ -150,6 +162,62 @@ export default function Dashboard() {
             </CardContent>
           </Card>
         ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-3">
+            <CardTitle className="text-base">Fleet Intelligence</CardTitle>
+            <ShieldAlert className="h-4 w-4 text-primary" />
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="rounded-xl border bg-muted/30 p-4">
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">Average health score</p>
+              <p className="mt-1 text-3xl font-semibold">{avgHealth}/100</p>
+              <p className="text-sm text-muted-foreground">{avgHealth >= 80 ? "Healthy fleet" : avgHealth >= 60 ? "Needs attention" : "Schedule maintenance soon"}</p>
+            </div>
+            <Button
+              className="w-full gap-2"
+              variant="destructive"
+              onClick={async () => {
+                if (!navigator.geolocation) return
+                navigator.geolocation.getCurrentPosition(async position => {
+                  await sosMutation.mutateAsync({
+                    message: "Emergency SOS triggered from dashboard",
+                    latitude: position.coords.latitude,
+                    longitude: position.coords.longitude,
+                    locationLabel: "Current browser location",
+                  })
+                })
+              }}
+            >
+              <ShieldAlert className="h-4 w-4" /> Send Emergency SOS
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardHeader className="flex flex-row items-center justify-between pb-3">
+            <CardTitle className="text-base">Recent Alerts</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {alerts.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No recent alerts.</p>
+            ) : alerts.map(alert => (
+              <div key={alert.id} className="rounded-xl border p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium">{alert.title}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{alert.message}</p>
+                  </div>
+                  <Badge variant={alert.severity === "critical" ? "destructive" : alert.severity === "warning" ? "warning" : "info"} className="shrink-0">
+                    {alert.category.replace("_", " ")}
+                  </Badge>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
       </div>
 
       {/* Recent Trips + Vehicle Status */}

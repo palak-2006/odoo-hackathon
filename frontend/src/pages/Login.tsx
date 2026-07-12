@@ -12,8 +12,17 @@ const roles = [
   { value: "DISPATCHER", label: "Dispatcher", desc: "Trip dispatch & monitoring" },
   { value: "SAFETY_OFFICER", label: "Safety Officer", desc: "Compliance & driver safety" },
   { value: "FINANCIAL_ANALYST", label: "Financial Analyst", desc: "Cost & expense analytics" },
-  { value: "ADMIN", label: "Admin", desc: "Full system administration" },
 ]
+
+function inferRoleFromEmail(email: string) {
+  const local = email.trim().toLowerCase().split("@")[0]
+  if (local.includes("fleet")) return "FLEET_MANAGER"
+  if (local.includes("dispatch")) return "DISPATCHER"
+  if (local.includes("safety")) return "SAFETY_OFFICER"
+  if (local.includes("finance")) return "FINANCIAL_ANALYST"
+  if (local.includes("admin")) return "ADMIN"
+  return ""
+}
 
 export default function Login() {
   const login = useAuthStore(s => s.login)
@@ -35,7 +44,8 @@ export default function Login() {
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Invalid email format"
     if (!password) errors.password = "Password is required"
     else if (password.length < 6) errors.password = "Must be at least 6 characters"
-    if (!selectedRole) errors.role = "Select your role"
+    const inferredRole = inferRoleFromEmail(email)
+    if (!selectedRole && !inferredRole) errors.role = "Select your role"
     setFieldErrors(errors)
     return Object.keys(errors).length === 0
   }
@@ -46,7 +56,7 @@ export default function Login() {
     if (!validate()) return
     setLoading(true)
     try {
-      await login(email, password, selectedRole)
+      await login(email, password, selectedRole || inferRoleFromEmail(email))
     } catch (err: any) {
       setError(err.response?.data?.error || "Invalid credentials")
     } finally {

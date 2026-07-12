@@ -132,16 +132,17 @@ export default function Fleet() {
                 <TableHead>Cost</TableHead>
                 <TableHead>Purchase Date</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Health</TableHead>
                 <TableHead className="w-20">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>{Array.from({ length: 9 }).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-16" /></TableCell>)}</TableRow>
+                  <TableRow key={i}>{Array.from({ length: 10 }).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-16" /></TableCell>)}</TableRow>
                 ))
               ) : filtered.length === 0 ? (
-                <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">No vehicles found.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={10} className="text-center py-8 text-muted-foreground">No vehicles found.</TableCell></TableRow>
               ) : (
                 filtered.map(v => (
                   <TableRow key={v.id} className={perm.canEdit("fleet") ? "cursor-pointer hover:bg-muted/50" : ""} onClick={perm.canEdit("fleet") ? () => openEdit(v) : undefined}>
@@ -153,6 +154,14 @@ export default function Fleet() {
                     <TableCell>${v.acquisitionCost.toLocaleString()}</TableCell>
                     <TableCell>{(v as any).purchaseDate ? new Date((v as any).purchaseDate).toLocaleDateString() : "-"}</TableCell>
                     <TableCell><Badge variant={statusVariant(v.status)}>{v.status.replace("_", " ")}</Badge></TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <div className="h-2.5 w-16 rounded-full bg-muted overflow-hidden">
+                          <div className={`h-full rounded-full ${(v.healthScore || 0) >= 80 ? "bg-emerald-500" : (v.healthScore || 0) >= 60 ? "bg-amber-500" : "bg-red-500"}`} style={{ width: `${v.healthScore || 0}%` }} />
+                        </div>
+                        <span className="text-sm font-medium">{v.healthScore || 0}</span>
+                      </div>
+                    </TableCell>
                     <TableCell>
                       <div className="flex gap-1" onClick={e => e.stopPropagation()}>
                         {perm.canEdit("fleet") && (
