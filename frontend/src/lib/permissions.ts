@@ -2,12 +2,12 @@ export type Role = "FLEET_MANAGER" | "DISPATCHER" | "SAFETY_OFFICER" | "FINANCIA
 
 const permissions: Record<string, Record<Role, string>> = {
   dashboard: { FLEET_MANAGER: "full", DISPATCHER: "full", SAFETY_OFFICER: "full", FINANCIAL_ANALYST: "full" },
-  fleet: { FLEET_MANAGER: "full", DISPATCHER: "view", SAFETY_OFFICER: "view", FINANCIAL_ANALYST: "view" },
-  drivers: { FLEET_MANAGER: "full", DISPATCHER: "view", SAFETY_OFFICER: "full", FINANCIAL_ANALYST: "none" },
-  trips: { FLEET_MANAGER: "full", DISPATCHER: "full", SAFETY_OFFICER: "view", FINANCIAL_ANALYST: "none" },
-  maintenance: { FLEET_MANAGER: "full", DISPATCHER: "view", SAFETY_OFFICER: "view", FINANCIAL_ANALYST: "view" },
-  expenses: { FLEET_MANAGER: "view", DISPATCHER: "view", SAFETY_OFFICER: "none", FINANCIAL_ANALYST: "full" },
-  reports: { FLEET_MANAGER: "view", DISPATCHER: "view", SAFETY_OFFICER: "view", FINANCIAL_ANALYST: "full" },
+  fleet: { FLEET_MANAGER: "full", DISPATCHER: "view", SAFETY_OFFICER: "none", FINANCIAL_ANALYST: "view" },
+  drivers: { FLEET_MANAGER: "full", DISPATCHER: "none", SAFETY_OFFICER: "full", FINANCIAL_ANALYST: "none" },
+  trips: { FLEET_MANAGER: "none", DISPATCHER: "full", SAFETY_OFFICER: "view", FINANCIAL_ANALYST: "none" },
+  maintenance: { FLEET_MANAGER: "none", DISPATCHER: "none", SAFETY_OFFICER: "none", FINANCIAL_ANALYST: "none" },
+  expenses: { FLEET_MANAGER: "none", DISPATCHER: "none", SAFETY_OFFICER: "none", FINANCIAL_ANALYST: "full" },
+  reports: { FLEET_MANAGER: "view", DISPATCHER: "none", SAFETY_OFFICER: "none", FINANCIAL_ANALYST: "full" },
   settings: { FLEET_MANAGER: "none", DISPATCHER: "none", SAFETY_OFFICER: "none", FINANCIAL_ANALYST: "none" },
 }
 

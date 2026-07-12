@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query"
+import { useState } from "react"
 import api from "../lib/api"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Button } from "../components/ui/button"
 import { Badge } from "../components/ui/badge"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/table"
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell,
 } from "recharts"
@@ -10,10 +12,12 @@ import { Download, TrendingUp, Gauge, DollarSign, PieChart as PieIcon } from "lu
 import { CarbonReport, OperationalCost } from "../types"
 import { useAuthStore } from "../store/authStore"
 import { usePermissions } from "../lib/permissions"
+import { DataView, DataViewToggle } from "../components/ui/data-view-toggle"
 
 const COLORS = ["#3B82F6", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#EC4899"]
 
 export default function Reports() {
+  const [view, setView] = useState<DataView>("cards")
   const user = useAuthStore(s => s.user)
   const perm = usePermissions(user?.role)
   const { data: carbon } = useQuery<CarbonReport>({ queryKey: ["carbon"], queryFn: () => api.get("/reports/carbon").then(r => r.data) })
@@ -42,9 +46,9 @@ export default function Reports() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div><h1 className="text-2xl font-semibold tracking-tight">Reports & Analytics</h1><p className="text-sm text-muted-foreground">Operational insights and performance metrics</p></div>
-        {perm.canCreate("reports") && (
+        <div className="flex items-center gap-2"><DataViewToggle value={view} onChange={setView} />{perm.canCreate("reports") && (
           <Button onClick={handleCSV} variant="outline" className="gap-2"><Download className="h-4 w-4" /> Export CSV</Button>
-        )}
+        )}</div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -66,7 +70,7 @@ export default function Reports() {
         </CardContent></Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {view === "cards" ? <><div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card><CardHeader><CardTitle className="text-base">Fuel Efficiency (km/L)</CardTitle></CardHeader>
           <CardContent><ResponsiveContainer width="100%" height={250}><BarChart data={(efficiency || []).slice(0, 8)}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="vehicleName" /><YAxis /><Tooltip /><Bar dataKey="efficiency" fill="#3B82F6" radius={[4,4,0,0]} /></BarChart></ResponsiveContainer></CardContent>
         </Card>
@@ -91,7 +95,14 @@ export default function Reports() {
             </div>
           ) : <p className="text-muted-foreground text-sm">Complete trips with fuel data to see carbon impact.</p>}
         </CardContent>
-      </Card>
+      </Card></> : (
+        <Card>
+          <CardHeader><CardTitle className="text-base">Vehicle operational costs</CardTitle></CardHeader>
+          <CardContent className="p-0"><Table><TableHeader><TableRow><TableHead>Vehicle</TableHead><TableHead>Registration</TableHead><TableHead>Fuel</TableHead><TableHead>Maintenance</TableHead><TableHead>Total cost</TableHead><TableHead>ROI</TableHead></TableRow></TableHeader><TableBody>
+            {costs.map(cost => <TableRow key={cost.vehicleId}><TableCell className="font-medium">{cost.name}</TableCell><TableCell>{cost.registrationNo}</TableCell><TableCell>₹{cost.fuelCost.toLocaleString()}</TableCell><TableCell>₹{cost.maintenanceCost.toLocaleString()}</TableCell><TableCell>₹{cost.totalCost.toLocaleString()}</TableCell><TableCell>{cost.roi}%</TableCell></TableRow>)}
+          </TableBody></Table></CardContent>
+        </Card>
+      )}
 
       {costs.length > 0 && (
         <Card>

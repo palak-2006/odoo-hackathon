@@ -20,6 +20,7 @@ import { Plus, MapPin, Play, CheckCircle2, XCircle, ArrowLeft, ArrowRight, Chevr
 import TripMap from "../components/ui/trip-map"
 import { useAuthStore } from "../store/authStore"
 import { usePermissions } from "../lib/permissions"
+import { DataView, DataViewToggle } from "../components/ui/data-view-toggle"
 
 const statusVariant = (s: string) => {
   const map: Record<string, "slate" | "info" | "success" | "destructive"> = {
@@ -53,6 +54,7 @@ export default function Trips() {
   const [showCreate, setShowCreate] = useState(false)
   const [showComplete, setShowComplete] = useState<Trip | null>(null)
   const [showMap, setShowMap] = useState<Trip | null>(null)
+  const [view, setView] = useState<DataView>("table")
   const [form, setForm] = useState({ vehicleId: "", driverId: "", source: "", destination: "", cargoWeight: "", plannedDistance: "" })
   const [completeForm, setCompleteForm] = useState({ actualDistance: "", fuelConsumed: "", odometerEnd: "" })
   const [createError, setCreateError] = useState("")
@@ -92,14 +94,14 @@ export default function Trips() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div><h1 className="text-2xl font-semibold tracking-tight">Trips</h1><p className="text-sm text-muted-foreground">Create, dispatch, and monitor transportation trips</p></div>
-        {perm.canCreate("trips") && (
+        <div className="flex items-center gap-2"><DataViewToggle value={view} onChange={setView} />{perm.canCreate("trips") && (
           <Button onClick={() => { setCreateError(""); setShowCreate(true) }} className="gap-2"><Plus className="h-4 w-4" /> New Trip</Button>
-        )}
+        )}</div>
       </div>
 
       <StepIndicator current={trips.length > 0 ? trips[0].status : "Draft"} />
 
-      <Card><CardContent className="p-0">
+      <Card className={view === "cards" ? "data-card-view" : ""}><CardContent className="p-0">
         <Table>
           <TableHeader>
             <TableRow><TableHead>Trip ID</TableHead><TableHead>Route</TableHead><TableHead>Vehicle</TableHead><TableHead>Driver</TableHead><TableHead>Cargo</TableHead><TableHead>Distance</TableHead><TableHead>CO₂</TableHead><TableHead>Status</TableHead><TableHead className="w-32">Actions</TableHead></TableRow>
@@ -190,7 +192,10 @@ export default function Trips() {
             <DialogTitle className="flex items-center gap-2"><MapIcon className="h-4 w-4" /> Trip Route</DialogTitle>
             <DialogDescription>{showMap?.source} → {showMap?.destination}</DialogDescription>
           </DialogHeader>
-          {showMap && <TripMap source={showMap.source} destination={showMap.destination} />}
+          {showMap && <>
+            {showMap.status === "DISPATCHED" && <div className="mb-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">Live demo tracking is active. The vehicle marker updates every 2.5 seconds.</div>}
+            <TripMap source={showMap.source} destination={showMap.destination} isLive={showMap.status === "DISPATCHED"} driverName={(showMap.driver as any)?.name} vehicleName={(showMap.vehicle as any)?.name} />
+          </>}
         </DialogContent>
       </Dialog>
     </div>

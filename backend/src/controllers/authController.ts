@@ -8,7 +8,8 @@ const JWT_SECRET = process.env.JWT_SECRET || "fallback-secret";
 
 export async function signup(req: Request, res: Response) {
   try {
-    const { email, password, name, role } = req.body;
+    const { password, name, role } = req.body;
+    const email = String(req.body.email || "").trim().toLowerCase();
     const exists = await User.findOne({ email });
     if (exists) return res.status(400).json({ error: "Email already in use" });
 
@@ -25,7 +26,8 @@ export async function signup(req: Request, res: Response) {
 
 export async function login(req: Request, res: Response) {
   try {
-    const { email, password, role } = req.body;
+    const { password, role } = req.body;
+    const email = String(req.body.email || "").trim().toLowerCase();
     const user = await User.findOne({ email });
     if (!user) return res.status(401).json({ error: "Invalid credentials" });
 

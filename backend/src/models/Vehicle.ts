@@ -7,6 +7,7 @@ export interface IVehicle extends Document {
   maxLoadCapacity: number;
   odometer: number;
   acquisitionCost: number;
+  purchaseDate?: Date;
   status: string;
   createdAt: Date;
   updatedAt: Date;
@@ -19,6 +20,7 @@ const vehicleSchema = new Schema<IVehicle>({
   maxLoadCapacity: { type: Number, required: true },
   odometer: { type: Number, default: 0 },
   acquisitionCost: { type: Number, default: 0 },
+  purchaseDate: { type: Date },
   status: { type: String, enum: ["AVAILABLE", "ON_TRIP", "IN_SHOP", "RETIRED"], default: "AVAILABLE" },
 }, { timestamps: true });
 

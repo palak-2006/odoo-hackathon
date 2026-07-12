@@ -15,11 +15,11 @@ export async function getById(req: AuthRequest, res: Response) {
 
 export async function create(req: AuthRequest, res: Response) {
   try {
-    const { name, licenseNumber, licenseCategory, licenseExpiry, contactNumber, safetyScore } = req.body;
+    const { name, licenseNumber, licenseCategory, licenseExpiry, contactNumber, emergencyContact, safetyScore, tripCompletionRate } = req.body;
     const exists = await Driver.findOne({ licenseNumber });
     if (exists) return res.status(400).json({ error: "License number already exists" });
 
-    const driver = await Driver.create({ name, licenseNumber, licenseCategory, licenseExpiry: new Date(licenseExpiry), contactNumber, safetyScore: Number(safetyScore || 100) });
+    const driver = await Driver.create({ name, licenseNumber, licenseCategory, licenseExpiry: new Date(licenseExpiry), contactNumber, emergencyContact, safetyScore: Number(safetyScore || 100), tripCompletionRate: Number(tripCompletionRate || 100) });
     res.status(201).json(driver);
   } catch { res.status(500).json({ error: "Failed to create driver" }); }
 }
