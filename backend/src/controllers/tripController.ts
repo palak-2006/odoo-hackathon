@@ -4,6 +4,7 @@ import Vehicle from "../models/Vehicle";
 import Driver from "../models/Driver";
 import { AuthRequest } from "../types";
 import { calcCO2 } from "../utils";
+import { recordNotification } from "../services/fleetIntelligence";
 
 function presentTrip(trip: any) {
   const value = trip.toObject ? trip.toObject() : trip;
@@ -41,7 +42,16 @@ export async function create(req: AuthRequest, res: Response) {
     if (new Date(driver.licenseExpiry) < new Date()) return res.status(400).json({ error: "Driver license has expired" });
 
     const trip = await Trip.create({ vehicleId, driverId, userId: req.user!.userId, source, destination, cargoWeight: Number(cargoWeight), plannedDistance: Number(plannedDistance) });
-    res.status(201).json(presentTrip(trip));
+    const created = presentTrip(trip);
+    await recordNotification({
+      category: "TRIP_ASSIGNED",
+      title: `Trip created for ${source} to ${destination}`,
+      message: `A new trip has been assigned to ${(created as any)?.driver?.name || "a driver"} using ${(created as any)?.vehicle?.name || "a vehicle"}.`,
+      severity: "info",
+      recipientRole: "ADMIN",
+      metadata: { tripId: String(trip._id), vehicleId, driverId, source, destination },
+    });
+    res.status(201).json(created);
   } catch { res.status(500).json({ error: "Failed to create trip" }); }
 }
 
@@ -54,6 +64,14 @@ export async function dispatch(req: AuthRequest, res: Response) {
     await Trip.findByIdAndUpdate(req.params.id, { status: "DISPATCHED" });
     await Vehicle.findByIdAndUpdate(trip.vehicleId, { status: "ON_TRIP" });
     await Driver.findByIdAndUpdate(trip.driverId, { status: "ON_TRIP" });
+    await recordNotification({
+      category: "TRIP_ASSIGNED",
+      title: "Trip dispatched",
+      message: `Trip ${String(trip._id).slice(-6)} has been dispatched.`,
+      severity: "info",
+      recipientRole: "ADMIN",
+      metadata: { tripId: String(trip._id) },
+    });
 
     res.json(presentTrip(await Trip.findById(req.params.id).populate("vehicleId driverId")));
   } catch { res.status(500).json({ error: "Failed to dispatch trip" }); }
@@ -71,6 +89,14 @@ export async function complete(req: AuthRequest, res: Response) {
     await Trip.findByIdAndUpdate(req.params.id, { status: "COMPLETED", actualDistance: Number(actualDistance), fuelConsumed: Number(fuelConsumed), odometerEnd: Number(odometerEnd), co2Emitted });
     await Vehicle.findByIdAndUpdate(trip.vehicleId, { status: "AVAILABLE", odometer: Number(odometerEnd) });
     await Driver.findByIdAndUpdate(trip.driverId, { status: "AVAILABLE" });
+    await recordNotification({
+      category: "TRIP_COMPLETED",
+      title: "Trip completed",
+      message: `Trip ${String(trip._id).slice(-6)} has been completed successfully.`,
+      severity: "success",
+      recipientRole: "ADMIN",
+      metadata: { tripId: String(trip._id), actualDistance, fuelConsumed, odometerEnd },
+    });
 
     res.json(presentTrip(await Trip.findById(req.params.id).populate("vehicleId driverId")));
   } catch { res.status(500).json({ error: "Failed to complete trip" }); }
@@ -85,6 +111,14 @@ export async function cancelTrip(req: AuthRequest, res: Response) {
     await Trip.findByIdAndUpdate(req.params.id, { status: "CANCELLED" });
     await Vehicle.findByIdAndUpdate(trip.vehicleId, { status: "AVAILABLE" });
     await Driver.findByIdAndUpdate(trip.driverId, { status: "AVAILABLE" });
+    await recordNotification({
+      category: "TRIP_COMPLETED",
+      title: "Trip cancelled",
+      message: `Trip ${String(trip._id).slice(-6)} was cancelled.`,
+      severity: "warning",
+      recipientRole: "ADMIN",
+      metadata: { tripId: String(trip._id) },
+    });
 
     res.json(presentTrip(await Trip.findById(req.params.id).populate("vehicleId driverId")));
   } catch { res.status(500).json({ error: "Failed to cancel trip" }); }

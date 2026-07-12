@@ -21,6 +21,7 @@ import TripMap from "../components/ui/trip-map"
 import { useAuthStore } from "../store/authStore"
 import { usePermissions } from "../lib/permissions"
 import { DataView, DataViewToggle } from "../components/ui/data-view-toggle"
+import { BestMatchResult } from "../types"
 
 const statusVariant = (s: string) => {
   const map: Record<string, "slate" | "info" | "success" | "destructive"> = {
@@ -58,6 +59,7 @@ export default function Trips() {
   const [form, setForm] = useState({ vehicleId: "", driverId: "", source: "", destination: "", cargoWeight: "", plannedDistance: "" })
   const [completeForm, setCompleteForm] = useState({ actualDistance: "", fuelConsumed: "", odometerEnd: "" })
   const [createError, setCreateError] = useState("")
+  const [bestMatch, setBestMatch] = useState<BestMatchResult | null>(null)
   const [page, setPage] = useState(0)
   const perPage = 10
   const qc = useQueryClient()
@@ -85,6 +87,10 @@ export default function Trips() {
   const cancelMutation = useMutation({
     mutationFn: (id: string) => api.put(`/trips/${id}/cancel`),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["trips"] }); qc.invalidateQueries({ queryKey: ["vehicles"] }); qc.invalidateQueries({ queryKey: ["drivers"] }) },
+  })
+  const bestMatchMutation = useMutation({
+    mutationFn: () => api.post("/intelligence/best-match", { cargoWeight: form.cargoWeight, pickupLocation: form.source }).then(r => r.data),
+    onSuccess: (data: BestMatchResult) => setBestMatch(data),
   })
 
   const paginated = trips.slice(page * perPage, (page + 1) * perPage)
@@ -149,6 +155,44 @@ export default function Trips() {
             {createError && (
               <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3 text-sm text-destructive">
                 {createError}
+              </div>
+            )}
+            <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/30 p-3">
+              <div>
+                <p className="text-sm font-medium">Need a quick dispatch suggestion?</p>
+                <p className="text-xs text-muted-foreground">The weighted matcher uses availability, capacity fit, health, safety, and license validity.</p>
+              </div>
+              <Button type="button" variant="outline" className="gap-2" onClick={() => bestMatchMutation.mutate()} disabled={bestMatchMutation.isPending}>
+                Recommend Best Match
+              </Button>
+            </div>
+            {bestMatch?.suggested && (
+              <div className="rounded-xl border bg-background p-4 space-y-3">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-semibold">Suggested pair</p>
+                    <p className="text-xs text-muted-foreground">
+                      {bestMatch.suggested.vehicle.name} with {bestMatch.suggested.driver.name}
+                    </p>
+                  </div>
+                  <Badge variant="success">{bestMatch.suggested.score}% match</Badge>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-xs">
+                  <div className="rounded-lg bg-muted p-2">Health {bestMatch.suggested.healthScore}</div>
+                  <div className="rounded-lg bg-muted p-2">Capacity {bestMatch.suggested.capacityFit}%</div>
+                  <div className="rounded-lg bg-muted p-2">License {bestMatch.suggested.licenseValidity}%</div>
+                </div>
+                <Button
+                  type="button"
+                  className="w-full"
+                  onClick={() => setForm(prev => ({
+                    ...prev,
+                    vehicleId: String(bestMatch.suggested?.vehicleId || ""),
+                    driverId: String(bestMatch.suggested?.driverId || ""),
+                  }))}
+                >
+                  Apply suggestion
+                </Button>
               </div>
             )}
             <div className="grid grid-cols-2 gap-4">

@@ -5,4 +5,7 @@ export { default as Trip } from "./Trip";
 export { default as MaintenanceLog } from "./MaintenanceLog";
 export { default as FuelLog } from "./FuelLog";
 export { default as Expense } from "./Expense";
+export { default as Notification } from "./Notification";
+export { default as EmergencyAlert } from "./EmergencyAlert";
+export { default as VehicleDocument } from "./VehicleDocument";
 export { connectDB } from "./db";

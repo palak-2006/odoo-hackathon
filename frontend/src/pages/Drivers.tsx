@@ -77,7 +77,7 @@ export default function Drivers() {
       <Card className={view === "cards" ? "data-card-view" : ""}><CardContent className="p-0">
         <Table>
           <TableHeader>
-            <TableRow><TableHead>Name</TableHead><TableHead>License No</TableHead><TableHead>Category</TableHead><TableHead>Expiry</TableHead><TableHead>Safety</TableHead><TableHead>Trip Completion</TableHead><TableHead>Contact</TableHead><TableHead>Emergency Contact</TableHead><TableHead>Status</TableHead><TableHead className="w-20">Actions</TableHead></TableRow>
+            <TableRow><TableHead>Name</TableHead><TableHead>License No</TableHead><TableHead>Category</TableHead><TableHead>Expiry</TableHead><TableHead className="text-center">Safety</TableHead><TableHead className="text-center">Trip Completion</TableHead><TableHead>Contact</TableHead><TableHead>Emergency Contact</TableHead><TableHead>Status</TableHead><TableHead className="w-20">Actions</TableHead></TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? Array.from({ length: 5 }).map((_, i) => (<TableRow key={i}>{Array.from({ length: 10 }).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-16" /></TableCell>)}</TableRow>)) :
@@ -88,8 +88,8 @@ export default function Drivers() {
                 <TableCell className="font-mono text-xs">{d.licenseNumber}</TableCell>
                 <TableCell>{d.licenseCategory}</TableCell>
                 <TableCell className="flex items-center gap-1"><Calendar className="h-3 w-3 text-muted-foreground" />{new Date(d.licenseExpiry).toLocaleDateString()}</TableCell>
-                <TableCell><span className={`font-medium ${safetyColor(d.safetyScore)}`}>{d.safetyScore}</span></TableCell>
-                <TableCell><span className={`font-medium ${completionColor(d.tripCompletionRate)}`}>{d.tripCompletionRate}%</span></TableCell>
+                <TableCell className="text-center"><span className={`font-medium ${safetyColor(d.safetyScore)}`}>{d.safetyScore}</span></TableCell>
+                <TableCell className="text-center"><span className={`font-medium ${completionColor(d.tripCompletionRate)}`}>{d.tripCompletionRate}%</span></TableCell>
                 <TableCell className="flex items-center gap-1"><Phone className="h-3 w-3 text-muted-foreground" />{d.contactNumber}</TableCell>
                 <TableCell>{d.emergencyContact}</TableCell>
                 <TableCell><Badge variant={statusVariant(d.status)}>{d.status.replace("_", " ")}</Badge></TableCell>

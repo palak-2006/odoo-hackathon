@@ -2,34 +2,44 @@ import { useAuthStore } from "../../store/authStore"
 import { useTheme } from "../../context/ThemeContext"
 import { Avatar, AvatarFallback } from "../ui/avatar"
 import { Button } from "../ui/button"
-import { Input } from "../ui/input"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "../ui/dropdown-menu"
-import { Search, Bell, Moon, Sun, LogOut, User, Settings } from "lucide-react"
-import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { Bell, Moon, Sun, LogOut, User, Settings } from "lucide-react"
+import { useNavigate, useLocation } from "react-router-dom"
+
+const routeTitles: Record<string, string> = {
+  "/": "Dashboard",
+  "/fleet": "Fleet",
+  "/drivers": "Drivers",
+  "/trips": "Trips",
+  "/maintenance": "Maintenance",
+  "/expenses": "Fuel & Expenses",
+  "/reports": "Reports & Analytics",
+  "/documents": "Vehicle Documents",
+  "/settings": "Settings",
+  "/map": "Live Map",
+}
 
 export default function Navbar() {
   const user = useAuthStore(s => s.user)
   const logout = useAuthStore(s => s.logout)
   const { dark, toggle } = useTheme()
-  const [search, setSearch] = useState("")
   const navigate = useNavigate()
+  const location = useLocation()
 
   const initials = user?.name?.split(" ").map(n => n[0]).join("").toUpperCase() || "U"
+  const title = routeTitles[location.pathname] || "TransitOps"
 
   return (
     <header className="sticky top-0 z-30 h-16 bg-background border-b border-border flex items-center justify-between px-6">
-      <div className="flex items-center gap-4 flex-1 max-w-md">
-        <div className="relative w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search vehicles, drivers, trips..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-9 bg-muted/50 border-0 focus-visible:ring-1"
-          />
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <span className="text-sm font-semibold">TO</span>
+        </div>
+        <div>
+          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">TransitOps</p>
+          <h1 className="text-lg font-semibold leading-none">{title}</h1>
         </div>
       </div>
       <div className="flex items-center gap-3">

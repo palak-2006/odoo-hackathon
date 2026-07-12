@@ -4,6 +4,7 @@ export interface User {
 export interface Vehicle {
   id: number; registrationNo: string; name: string; type: string; maxLoadCapacity: number;
   odometer: number; acquisitionCost: number; purchaseDate?: string; status: "AVAILABLE" | "ON_TRIP" | "IN_SHOP" | "RETIRED";
+  healthScore?: number; healthLabel?: string; healthComponents?: Record<string, number>; healthSignals?: Record<string, any>;
   createdAt: string; updatedAt: string;
 }
 export interface Driver {
@@ -26,9 +27,32 @@ export interface MaintenanceLog {
 export interface FuelLog {
   id: number; liters: number; cost: number; date: string; vehicleId: number; vehicle: Vehicle; userId: number;
 }
+export interface VehicleDocument {
+  id: number; vehicleId: number; vehicle: Vehicle; documentType: "INSURANCE" | "REGISTRATION" | "POLLUTION" | "ROADWORTHINESS" | "OTHER";
+  fileName: string; mimeType: string; contentBase64: string; expiryDate?: string; notes?: string; createdAt: string; updatedAt: string;
+}
+export interface NotificationItem {
+  id: number; category: string; title: string; message: string; severity: "info" | "warning" | "critical" | "success";
+  recipientRole?: string; readAt?: string; metadata?: Record<string, any>; createdAt: string; updatedAt: string;
+}
+export interface EmergencyAlert {
+  id: number; driverName?: string; vehicleId?: number; tripId?: number; latitude?: number; longitude?: number;
+  locationLabel?: string; message: string; status: "OPEN" | "ACKNOWLEDGED" | "RESOLVED"; createdAt: string; updatedAt: string;
+}
 export interface DashboardKPI {
   activeVehicles: number; availableVehicles: number; inShopVehicles: number; activeTrips: number;
   pendingTrips: number; driversOnDuty: number; fleetUtilization: number; totalVehicles: number; totalDrivers: number;
+}
+export interface BestMatchResult {
+  pickupLocation: string; cargoWeight: number;
+  suggested: null | {
+    score: number; vehicleId: string; driverId: string; vehicle: Vehicle; driver: Driver; healthScore: number;
+    capacityFit: number; driverBehavior: number; licenseValidity: number; proximity: number; driverProximity: number;
+  };
+  alternatives: Array<{
+    score: number; vehicleId: string; driverId: string; vehicle: Vehicle; driver: Driver; healthScore: number;
+    capacityFit: number; driverBehavior: number; licenseValidity: number; proximity: number; driverProximity: number;
+  }>;
 }
 export interface CarbonReport {
   totalCO2: number; totalTrips: number; byVehicle: Record<string, number>;

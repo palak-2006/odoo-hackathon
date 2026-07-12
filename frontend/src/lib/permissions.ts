@@ -8,7 +8,8 @@ const permissions: Record<string, Record<Role, string>> = {
   maintenance: { FLEET_MANAGER: "full", DISPATCHER: "view", SAFETY_OFFICER: "view", FINANCIAL_ANALYST: "view", ADMIN: "full" },
   expenses: { FLEET_MANAGER: "view", DISPATCHER: "view", SAFETY_OFFICER: "none", FINANCIAL_ANALYST: "full", ADMIN: "full" },
   reports: { FLEET_MANAGER: "view", DISPATCHER: "view", SAFETY_OFFICER: "view", FINANCIAL_ANALYST: "full", ADMIN: "full" },
-  settings: { FLEET_MANAGER: "none", DISPATCHER: "none", SAFETY_OFFICER: "none", FINANCIAL_ANALYST: "none", ADMIN: "full" },
+  documents: { FLEET_MANAGER: "full", DISPATCHER: "full", SAFETY_OFFICER: "full", FINANCIAL_ANALYST: "full", ADMIN: "full" },
+  settings: { FLEET_MANAGER: "full", DISPATCHER: "full", SAFETY_OFFICER: "full", FINANCIAL_ANALYST: "full", ADMIN: "full" },
 }
 
 export function canAccess(role: Role | undefined, module: string, action?: string): boolean {
