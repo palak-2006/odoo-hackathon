@@ -103,6 +103,7 @@ export default function Fleet() {
               <SelectItem value="Truck">Truck</SelectItem>
               <SelectItem value="Van">Van</SelectItem>
               <SelectItem value="Bus">Bus</SelectItem>
+              <SelectItem value="Mini Truck">Mini Truck</SelectItem>
             </SelectContent>
           </Select>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -186,9 +187,8 @@ export default function Fleet() {
                 <label className="text-sm font-medium">Vehicle Name *</label>
                 <Input placeholder="e.g. Volvo FH16" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required />
               </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Type *</label>
-                <Input placeholder="Truck, Van, Bus..." value={form.type} onChange={e => setForm({ ...form, type: e.target.value })} required />
+              <div className="space-y-2"><label className="text-sm font-medium">Type *</label>
+                <Select value={form.type} onValueChange={type => setForm({ ...form, type })}><SelectTrigger><SelectValue placeholder="Select vehicle type" /></SelectTrigger><SelectContent><SelectItem value="Truck">Truck</SelectItem><SelectItem value="Van">Van</SelectItem><SelectItem value="Bus">Bus</SelectItem><SelectItem value="Mini Truck">Mini Truck</SelectItem></SelectContent></Select>
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Capacity (kg) *</label>

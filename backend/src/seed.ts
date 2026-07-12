@@ -24,14 +24,14 @@ async function seed() {
   ]);
 
   const vehicles = await Vehicle.create([
-    { registrationNo: "MH-12-TR-4821", name: "Tata Prima 5530.S", type: "Heavy Truck", maxLoadCapacity: 28000, odometer: 186420, acquisitionCost: 3850000, purchaseDate: at("2023-03-14"), status: "AVAILABLE" },
-    { registrationNo: "MH-14-TR-9076", name: "Ashok Leyland AVTR 4825", type: "Heavy Truck", maxLoadCapacity: 25000, odometer: 142880, acquisitionCost: 3450000, purchaseDate: at("2023-09-22"), status: "ON_TRIP" },
-    { registrationNo: "KA-01-AB-6412", name: "Eicher Pro 3019", type: "Medium Truck", maxLoadCapacity: 7500, odometer: 95410, acquisitionCost: 2180000, purchaseDate: at("2024-01-18"), status: "AVAILABLE" },
-    { registrationNo: "TN-38-AD-2290", name: "Mahindra Blazo X 42", type: "Heavy Truck", maxLoadCapacity: 19000, odometer: 76350, acquisitionCost: 3120000, purchaseDate: at("2024-06-07"), status: "AVAILABLE" },
-    { registrationNo: "GJ-05-BX-7814", name: "Tata Intra V50", type: "Light Truck", maxLoadCapacity: 1500, odometer: 38400, acquisitionCost: 925000, purchaseDate: at("2025-02-12"), status: "IN_SHOP" },
+    { registrationNo: "MH-12-TR-4821", name: "Tata Prima 5530.S", type: "Truck", maxLoadCapacity: 28000, odometer: 186420, acquisitionCost: 3850000, purchaseDate: at("2023-03-14"), status: "AVAILABLE" },
+    { registrationNo: "MH-14-TR-9076", name: "Ashok Leyland AVTR 4825", type: "Truck", maxLoadCapacity: 25000, odometer: 142880, acquisitionCost: 3450000, purchaseDate: at("2023-09-22"), status: "ON_TRIP" },
+    { registrationNo: "KA-01-AB-6412", name: "Eicher Pro 3019", type: "Truck", maxLoadCapacity: 7500, odometer: 95410, acquisitionCost: 2180000, purchaseDate: at("2024-01-18"), status: "AVAILABLE" },
+    { registrationNo: "TN-38-AD-2290", name: "Mahindra Blazo X 42", type: "Truck", maxLoadCapacity: 19000, odometer: 76350, acquisitionCost: 3120000, purchaseDate: at("2024-06-07"), status: "AVAILABLE" },
+    { registrationNo: "GJ-05-BX-7814", name: "Tata Intra V50", type: "Mini Truck", maxLoadCapacity: 1500, odometer: 38400, acquisitionCost: 925000, purchaseDate: at("2025-02-12"), status: "IN_SHOP" },
     { registrationNo: "DL-01-CV-4108", name: "Force Traveller 3350", type: "Van", maxLoadCapacity: 1700, odometer: 51620, acquisitionCost: 1650000, purchaseDate: at("2024-10-05"), status: "AVAILABLE" },
-    { registrationNo: "MH-43-DP-6651", name: "BharatBenz 2823C", type: "Heavy Truck", maxLoadCapacity: 22000, odometer: 118240, acquisitionCost: 3340000, purchaseDate: at("2023-11-30"), status: "AVAILABLE" },
-    { registrationNo: "RJ-14-ET-3089", name: "Eicher Pro 2059", type: "Medium Truck", maxLoadCapacity: 5000, odometer: 68990, acquisitionCost: 1720000, purchaseDate: at("2025-05-21"), status: "AVAILABLE" },
+    { registrationNo: "MH-43-DP-6651", name: "BharatBenz 2823C", type: "Truck", maxLoadCapacity: 22000, odometer: 118240, acquisitionCost: 3340000, purchaseDate: at("2023-11-30"), status: "AVAILABLE" },
+    { registrationNo: "RJ-14-ET-3089", name: "Eicher Pro 2059", type: "Truck", maxLoadCapacity: 5000, odometer: 68990, acquisitionCost: 1720000, purchaseDate: at("2025-05-21"), status: "AVAILABLE" },
   ]);
 
   const drivers = await Driver.create([
