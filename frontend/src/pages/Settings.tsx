@@ -93,7 +93,7 @@ export default function Settings() {
           <CardContent className="p-0">
             <Table>
               <TableHeader>
-                <TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Role</TableHead><TableHead>Status</TableHead><TableHead className="w-20">Actions</TableHead></TableRow>
+                <TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Role</TableHead><TableHead>Status</TableHead></TableRow>
               </TableHeader>
               <TableBody>
                 <TableRow>
@@ -101,7 +101,6 @@ export default function Settings() {
                   <TableCell>{user?.email || "—"}</TableCell>
                   <TableCell><Badge variant={roleColor(user?.role || "")}>{user?.role?.replace("_", " ") || "—"}</Badge></TableCell>
                   <TableCell><Badge variant="success">Active</Badge></TableCell>
-                  <TableCell><Button variant="ghost" size="sm">Edit</Button></TableCell>
                 </TableRow>
               </TableBody>
             </Table>

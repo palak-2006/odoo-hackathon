@@ -16,7 +16,7 @@ export interface IVehicle extends Document {
 const vehicleSchema = new Schema<IVehicle>({
   registrationNo: { type: String, required: true, unique: true },
   name: { type: String, required: true },
-  type: { type: String, required: true },
+  type: { type: String, enum: ["Truck", "Van", "Bus", "Mini Truck"], required: true },
   maxLoadCapacity: { type: Number, required: true },
   odometer: { type: Number, default: 0 },
   acquisitionCost: { type: Number, default: 0 },

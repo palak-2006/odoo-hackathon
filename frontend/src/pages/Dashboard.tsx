@@ -96,6 +96,7 @@ export default function Dashboard() {
                 <SelectItem value="Truck">Truck</SelectItem>
                 <SelectItem value="Van">Van</SelectItem>
                 <SelectItem value="Bus">Bus</SelectItem>
+                <SelectItem value="Mini Truck">Mini Truck</SelectItem>
               </SelectContent>
             </Select>
           </div>
